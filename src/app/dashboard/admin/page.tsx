@@ -251,10 +251,10 @@ export default function AdminDashboard() {
 
   return (
     <DashboardShell user={user} onSignOut={signOut}>
-      <h1 className="text-2xl font-bold text-[#1b4332] mb-4">Admin Dashboard</h1>
+      <h1 className="text-2xl font-bold text-primary mb-4">Admin Dashboard</h1>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-[#40916c]">
+        <div className="flex items-center gap-2 text-on-surface-variant">
           <Loader2 className="w-5 h-5 animate-spin" /> Loading...
         </div>
       ) : error ? (
@@ -273,17 +273,17 @@ export default function AdminDashboard() {
               { label: "Total Valid Revenue (BDT)", value: (stats?.totalValidRevenue ?? 0).toFixed(2) },
             ].map((s, i) => (
               <div key={i} className="bg-white rounded-2xl p-4 border border-[#e8f3ec] shadow-sm">
-                <p className="text-xs text-[#40916c] mb-1">{s.label}</p>
-                <p className="text-2xl font-bold text-[#1b4332]">{s.value}</p>
+                <p className="text-xs text-on-surface-variant mb-1">{s.label}</p>
+                <p className="text-2xl font-bold text-primary">{s.value}</p>
               </div>
             ))}
           </div>
 
           {/* Payment status chart */}
           <div className="bg-white rounded-2xl border border-[#e8f3ec] p-6 mb-6">
-            <h2 className="text-lg font-bold text-[#1b4332] mb-4">Payment Status Distribution</h2>
+            <h2 className="text-lg font-bold text-primary mb-4">Payment Status Distribution</h2>
             {payments.length === 0 ? (
-              <p className="text-[#40916c] text-sm">No payment data.</p>
+              <p className="text-on-surface-variant text-sm">No payment data.</p>
             ) : (
               <div className="flex items-end gap-4 h-40">
                 {Object.entries(paymentStatusCounts).map(([status, count]) => {
@@ -296,8 +296,8 @@ export default function AdminDashboard() {
                       <div className="w-full flex items-end justify-center" style={{ height: "120px" }}>
                         <div className={`w-12 rounded-t-lg ${color}`} style={{ height: `${height}%` }} />
                       </div>
-                      <span className="text-xs font-semibold text-[#1b4332]">{status}</span>
-                      <span className="text-xs text-[#40916c]">{count}</span>
+                      <span className="text-xs font-semibold text-primary">{status}</span>
+                      <span className="text-xs text-on-surface-variant">{count}</span>
                     </div>
                   );
                 })}
@@ -307,13 +307,13 @@ export default function AdminDashboard() {
 
           {/* Crop Management */}
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xl font-bold text-[#1b4332]">Crop Management</h2>
+            <h2 className="text-xl font-bold text-primary">Crop Management</h2>
             <Button
               onClick={() => {
                 resetCropForm();
                 setShowCropForm((v) => !v);
               }}
-              className="bg-[#2d6a4f] text-white hover:bg-[#1b4332]"
+              className="bg-secondary text-white hover:bg-[#1b4332]"
               size="sm"
             >
               <Plus className="w-4 h-4 mr-1" /> {showCropForm ? "Cancel" : "Add Crop"}
@@ -322,7 +322,7 @@ export default function AdminDashboard() {
 
           {showCropForm && (
             <form onSubmit={handleCropSubmit} className="bg-white rounded-2xl border border-[#e8f3ec] p-6 mb-6 space-y-4">
-              <h3 className="text-lg font-bold text-[#1b4332]">
+              <h3 className="text-lg font-bold text-primary">
                 {editingCrop ? "Edit Crop" : "Create Crop"}
               </h3>
               {cropError && (
@@ -330,7 +330,7 @@ export default function AdminDashboard() {
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Name</label>
+                  <label className="block text-sm font-medium text-primary mb-1">Name</label>
                   <input
                     type="text"
                     value={cropForm.name}
@@ -340,7 +340,7 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Category</label>
+                  <label className="block text-sm font-medium text-primary mb-1">Category</label>
                   <select
                     value={cropForm.category}
                     onChange={(e) => setCropForm({ ...cropForm, category: e.target.value })}
@@ -354,7 +354,7 @@ export default function AdminDashboard() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Image URL</label>
+                  <label className="block text-sm font-medium text-primary mb-1">Image URL</label>
                   <input
                     type="url"
                     value={cropForm.image}
@@ -364,7 +364,7 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Season</label>
+                  <label className="block text-sm font-medium text-primary mb-1">Season</label>
                   <input
                     type="text"
                     value={cropForm.season}
@@ -374,7 +374,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1b4332] mb-1">Description</label>
+                <label className="block text-sm font-medium text-primary mb-1">Description</label>
                 <textarea
                   value={cropForm.description}
                   onChange={(e) => setCropForm({ ...cropForm, description: e.target.value })}
@@ -389,11 +389,11 @@ export default function AdminDashboard() {
                   onChange={(e) => setCropForm({ ...cropForm, isActive: e.target.checked })}
                   id="isActive"
                 />
-                <label htmlFor="isActive" className="text-sm text-[#1b4332]">
+                <label htmlFor="isActive" className="text-sm text-primary">
                   Active
                 </label>
               </div>
-              <Button type="submit" disabled={cropSubmitting} className="bg-[#2d6a4f] text-white hover:bg-[#1b4332]">
+              <Button type="submit" disabled={cropSubmitting} className="bg-secondary text-white hover:bg-[#1b4332]">
                 {cropSubmitting ? "Saving..." : editingCrop ? "Update Crop" : "Create Crop"}
               </Button>
             </form>
@@ -401,19 +401,19 @@ export default function AdminDashboard() {
 
           <div className="bg-white rounded-2xl border border-[#e8f3ec] overflow-hidden mb-6">
             <table className="w-full text-sm">
-              <thead className="bg-[#e8f3ec]">
+              <thead className="bg-surface-container-low">
                 <tr>
-                  <th className="text-left p-3 text-[#1b4332]">Name</th>
-                  <th className="text-left p-3 text-[#1b4332]">Category</th>
-                  <th className="text-left p-3 text-[#1b4332]">Season</th>
-                  <th className="text-left p-3 text-[#1b4332]">Status</th>
-                  <th className="text-left p-3 text-[#1b4332]">Actions</th>
+                  <th className="text-left p-3 text-primary">Name</th>
+                  <th className="text-left p-3 text-primary">Category</th>
+                  <th className="text-left p-3 text-primary">Season</th>
+                  <th className="text-left p-3 text-primary">Status</th>
+                  <th className="text-left p-3 text-primary">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {crops.map((c) => (
                   <tr key={c._id} className="border-t border-[#e8f3ec]">
-                    <td className="p-3 font-medium text-[#1b4332]">{c.name}</td>
+                    <td className="p-3 font-medium text-primary">{c.name}</td>
                     <td className="p-3">{c.category}</td>
                     <td className="p-3 text-xs">{c.season || "—"}</td>
                     <td className="p-3">
@@ -437,30 +437,30 @@ export default function AdminDashboard() {
               </tbody>
             </table>
             {crops.length === 0 && (
-              <div className="p-6 text-center text-[#40916c]">No crops yet.</div>
+              <div className="p-6 text-center text-on-surface-variant">No crops yet.</div>
             )}
           </div>
 
           {/* User Management */}
-          <h2 className="text-xl font-bold text-[#1b4332] mb-3">User Management</h2>
+          <h2 className="text-xl font-bold text-primary mb-3">User Management</h2>
           <div className="bg-white rounded-2xl border border-[#e8f3ec] overflow-hidden mb-6">
             <table className="w-full text-sm">
-              <thead className="bg-[#e8f3ec]">
+              <thead className="bg-surface-container-low">
                 <tr>
-                  <th className="text-left p-3 text-[#1b4332]">Name</th>
-                  <th className="text-left p-3 text-[#1b4332]">Email</th>
-                  <th className="text-left p-3 text-[#1b4332]">Role</th>
-                  <th className="text-left p-3 text-[#1b4332]">Verified</th>
-                  <th className="text-left p-3 text-[#1b4332]">Actions</th>
+                  <th className="text-left p-3 text-primary">Name</th>
+                  <th className="text-left p-3 text-primary">Email</th>
+                  <th className="text-left p-3 text-primary">Role</th>
+                  <th className="text-left p-3 text-primary">Verified</th>
+                  <th className="text-left p-3 text-primary">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {users.map((u) => (
                   <tr key={u.id} className="border-t border-[#e8f3ec]">
-                    <td className="p-3 font-medium text-[#1b4332]">{u.name}</td>
+                    <td className="p-3 font-medium text-primary">{u.name}</td>
                     <td className="p-3 text-xs">{u.email}</td>
                     <td className="p-3">
-                      <span className="px-2 py-1 rounded-full text-xs font-semibold bg-[#e8f3ec] text-[#1b4332]">
+                      <span className="px-2 py-1 rounded-full text-xs font-semibold bg-surface-container-low text-primary">
                         {u.role}
                       </span>
                     </td>
@@ -470,7 +470,7 @@ export default function AdminDashboard() {
                           {u.isVerified ? "Verified" : "Pending"}
                         </span>
                       ) : (
-                        <span className="text-xs text-[#40916c]">N/A</span>
+                        <span className="text-xs text-on-surface-variant">N/A</span>
                       )}
                     </td>
                     <td className="p-3">
@@ -492,12 +492,12 @@ export default function AdminDashboard() {
 
           {/* Batch Management */}
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-xl font-bold text-[#1b4332]">All Batches</h2>
+            <h2 className="text-xl font-bold text-primary">All Batches</h2>
           </div>
           <div className="bg-white rounded-2xl border border-[#e8f3ec] overflow-hidden mb-6">
-            <div className="bg-[#e8f3ec] p-3 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-sm overflow-x-auto">
+            <div className="bg-surface-container-low p-3 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-sm overflow-x-auto">
               <div className="flex items-center gap-2 whitespace-nowrap">
-                <span className="font-medium text-[#1b4332]">Status</span>
+                <span className="font-medium text-primary">Status</span>
                 <select
                   value={batchStatusFilter}
                   onChange={(e) => { setBatchStatusFilter(e.target.value); setBatchPage(1); }}
@@ -510,7 +510,7 @@ export default function AdminDashboard() {
                 </select>
               </div>
               <div className="flex items-center gap-2 whitespace-nowrap">
-                <span className="font-medium text-[#1b4332]">Category</span>
+                <span className="font-medium text-primary">Category</span>
                 <select
                   value={batchCategoryFilter}
                   onChange={(e) => { setBatchCategoryFilter(e.target.value); setBatchPage(1); }}
@@ -523,7 +523,7 @@ export default function AdminDashboard() {
                 </select>
               </div>
               <div className="flex items-center gap-2 whitespace-nowrap">
-                <span className="font-medium text-[#1b4332]">District</span>
+                <span className="font-medium text-primary">District</span>
                 <input
                   type="text"
                   value={batchDistrictFilter}
@@ -534,24 +534,24 @@ export default function AdminDashboard() {
               </div>
             </div>
             <table className="w-full text-sm">
-              <thead className="bg-[#e8f3ec]">
+              <thead className="bg-surface-container-low">
                 <tr>
-                  <th className="text-left p-3 text-[#1b4332]">Title / Crop</th>
-                  <th className="text-left p-3 text-[#1b4332]">Operator</th>
-                  <th className="text-left p-3 text-[#1b4332]">Price</th>
-                  <th className="text-left p-3 text-[#1b4332]">Inventory</th>
-                  <th className="text-left p-3 text-[#1b4332]">Status</th>
+                  <th className="text-left p-3 text-primary">Title / Crop</th>
+                  <th className="text-left p-3 text-primary">Operator</th>
+                  <th className="text-left p-3 text-primary">Price</th>
+                  <th className="text-left p-3 text-primary">Inventory</th>
+                  <th className="text-left p-3 text-primary">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {batches.map((b) => (
                   <tr key={b._id} className="border-t border-[#e8f3ec]">
                     <td className="p-3">
-                      <div className="font-medium text-[#1b4332]">{b.title}</div>
-                      <div className="text-xs text-[#40916c]">{b.cropName}</div>
+                      <div className="font-medium text-primary">{b.title}</div>
+                      <div className="text-xs text-on-surface-variant">{b.cropName}</div>
                     </td>
                     <td className="p-3 text-xs">{b.operatorEmail}</td>
-                    <td className="p-3 font-semibold text-[#2d6a4f]">৳{b.pricePerKg}/kg</td>
+                    <td className="p-3 font-semibold text-secondary">৳{b.pricePerKg}/kg</td>
                     <td className="p-3">{b.availableKg} / {b.totalKg} kg</td>
                     <td className="p-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-semibold ${b.status === "open" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}>
@@ -563,23 +563,23 @@ export default function AdminDashboard() {
               </tbody>
             </table>
             {batches.length === 0 && (
-              <div className="p-6 text-center text-[#40916c]">No batches.</div>
+              <div className="p-6 text-center text-on-surface-variant">No batches.</div>
             )}
           </div>
 
           {/* Transactions */}
-          <h2 className="text-xl font-bold text-[#1b4332] mb-3">Transactions</h2>
+          <h2 className="text-xl font-bold text-primary mb-3">Transactions</h2>
           <div className="bg-white rounded-2xl border border-[#e8f3ec] overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-[#e8f3ec]">
+              <thead className="bg-surface-container-low">
                 <tr>
-                  <th className="text-left p-3 text-[#1b4332]">Transaction</th>
-                  <th className="text-left p-3 text-[#1b4332]">Buyer</th>
-                  <th className="text-left p-3 text-[#1b4332]">Crop</th>
-                  <th className="text-left p-3 text-[#1b4332]">Amount</th>
-                  <th className="text-left p-3 text-[#1b4332]">Gateway</th>
-                  <th className="text-left p-3 text-[#1b4332]">Status</th>
-                  <th className="text-left p-3 text-[#1b4332]">Date</th>
+                  <th className="text-left p-3 text-primary">Transaction</th>
+                  <th className="text-left p-3 text-primary">Buyer</th>
+                  <th className="text-left p-3 text-primary">Crop</th>
+                  <th className="text-left p-3 text-primary">Amount</th>
+                  <th className="text-left p-3 text-primary">Gateway</th>
+                  <th className="text-left p-3 text-primary">Status</th>
+                  <th className="text-left p-3 text-primary">Date</th>
                 </tr>
               </thead>
               <tbody>
@@ -588,7 +588,7 @@ export default function AdminDashboard() {
                     <td className="p-3 font-mono text-xs">{p.tranId}</td>
                     <td className="p-3 text-xs">{p.buyerEmail}</td>
                     <td className="p-3">{p.cropName}</td>
-                    <td className="p-3 font-semibold text-[#2d6a4f]">৳{p.amount}</td>
+                    <td className="p-3 font-semibold text-secondary">৳{p.amount}</td>
                     <td className="p-3">{p.gateway}</td>
                     <td className="p-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-semibold ${p.status === "VALID" ? "bg-green-100 text-green-800" : p.status === "FAILED" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-800"}`}>

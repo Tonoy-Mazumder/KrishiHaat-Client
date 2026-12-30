@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { useAuth } from "@/components/auth-provider";
 import { apiRequest } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Loader2, Package, CheckCircle, AlertCircle, Plus, Edit2, Trash2, List, ChevronDown, ChevronUp } from "lucide-react";
+import { TextInput } from "@/components/ui/form-controls";
+import { Card, CardHeader, CardTitle, CardContent, StatCard } from "@/components/ui/card";
+import { Loader2, Plus, Edit2, Trash2, List, ChevronDown, ChevronUp } from "lucide-react";
 
 interface Batch {
   _id: string;
@@ -269,15 +270,19 @@ export default function OperatorDashboard() {
 
   return (
     <DashboardShell user={user} onSignOut={signOut}>
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold text-[#1b4332]">Operator Dashboard</h1>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-heading font-semibold text-primary">Operator Dashboard</h1>
+          {!user.isVerified && (
+            <p className="text-sm text-on-surface-variant">Account pending admin verification.</p>
+          )}
+        </div>
         {user.isVerified && (
           <Button
             onClick={() => {
               resetForm();
               setShowForm((v) => !v);
             }}
-            className="bg-[#2d6a4f] text-white hover:bg-[#1b4332]"
           >
             <Plus className="w-4 h-4 mr-2" /> {showForm ? "Cancel" : "Create Batch"}
           </Button>
@@ -285,278 +290,184 @@ export default function OperatorDashboard() {
       </div>
 
       {!user.isVerified && (
-        <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg p-4 mb-6">
-          <div className="flex items-center gap-2 font-semibold mb-1">
-            <AlertCircle className="w-5 h-5" /> Verification required
+        <div className="mb-6 rounded-lg border border-warning-container/40 bg-warning-container p-4">
+          <div className="flex items-center gap-2 text-sm font-medium mb-1">
+            <span className="text-warning">Verification required</span>
           </div>
-          <p className="text-sm">
-            Your account is waiting for admin verification. You can create batches
-            after an admin verifies you.
-          </p>
+          <p className="text-xs">Your account is waiting for admin verification. You can create batches after an admin verifies you.</p>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 text-[#40916c]">
-          <Loader2 className="w-5 h-5 animate-spin" /> Loading...
-        </div>
+        <div className="flex items-center gap-2"><Loader2 className="animate-spin" /> Loading...</div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">{error}</div>
+        <div className="mb-6 rounded-md p-4 bg-error-container text-on-error-container">{error}</div>
       ) : (
-        <>
+        <div className="space-y-6">
           {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
-            {[
-              { label: "Total Batches", value: stats?.totalBatches ?? 0 },
-              { label: "Open Batches", value: stats?.openBatches ?? 0 },
-              { label: "Total Kg Offered", value: stats?.totalKg ?? 0 },
-              { label: "Kg Sold", value: stats?.soldKg ?? 0 },
-              { label: "Available Kg", value: stats?.availableKg ?? 0 },
-              { label: "Valid Revenue (BDT)", value: (stats?.totalRevenue ?? 0).toFixed(2) },
-            ].map((s, i) => (
-              <div key={i} className="bg-white rounded-2xl p-4 border border-[#e8f3ec] shadow-sm">
-                <p className="text-xs text-[#40916c] mb-1">{s.label}</p>
-                <p className="text-2xl font-bold text-[#1b4332]">{s.value}</p>
-              </div>
-            ))}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-2">
+            <StatCard label="Total Batches" value={stats?.totalBatches ?? 0} />
+            <StatCard label="Open Batches" value={stats?.openBatches ?? 0} />
+            <StatCard label="Total Kg Offered" value={stats?.totalKg ?? 0} />
+            <StatCard label="Sold Kg" value={stats?.soldKg ?? 0} />
+            <StatCard label="Available Kg" value={stats?.availableKg ?? 0} />
+            <StatCard label="Valid Revenue (BDT)" value={(stats?.totalRevenue ?? 0).toFixed(2)} />
           </div>
 
           {/* Create/Edit Form */}
           {showForm && user.isVerified && (
-            <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-[#e8f3ec] p-6 mb-6 space-y-4">
-              <h2 className="text-lg font-bold text-[#1b4332]">
-                {editing ? "Edit Batch" : "Create New Batch"}
-              </h2>
-              {formError && (
-                <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">{formError}</div>
-              )}
-              {!editing && (
-                <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Crop</label>
-                  <select
-                    value={form.cropId}
-                    onChange={(e) => setForm({ ...form, cropId: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    required
-                  >
-                    <option value="">Select crop</option>
-                    {crops.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Title</label>
-                  <input
-                    type="text"
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">District</label>
-                  <input
-                    type="text"
-                    value={form.district}
-                    onChange={(e) => setForm({ ...form, district: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Harvest Date</label>
-                  <input
-                    type="date"
-                    value={form.harvestDate}
-                    onChange={(e) => setForm({ ...form, harvestDate: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>{editing ? "Edit Batch" : "Create New Batch"}</CardTitle>
+                {formError && <div className="text-sm text-error">{formError}</div>}
+              </CardHeader>
+              <CardContent className="space-y-4">
                 {!editing && (
                   <div>
-                    <label className="block text-sm font-medium text-[#1b4332] mb-1">Total Kg</label>
-                    <input
-                      type="number"
-                      value={form.totalKg}
-                      onChange={(e) => setForm({ ...form, totalKg: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                      required
-                      min={1}
-                    />
+                    <label className="text-xs text-on-surface-variant block mb-1">Crop</label>
+                    <TextInput value={form.cropId} />
                   </div>
                 )}
-                <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Price / kg</label>
-                  <input
-                    type="number"
-                    value={form.pricePerKg}
-                    onChange={(e) => setForm({ ...form, pricePerKg: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    required
-                    min={0.01}
-                    step={0.01}
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs text-on-surface-variant block mb-1">Title</label>
+                    <TextInput value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-on-surface-variant block mb-1">District</label>
+                    <TextInput value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-on-surface-variant block mb-1">Harvest Date</label>
+                    <TextInput type="date" value={form.harvestDate} onChange={(e) => setForm({ ...form, harvestDate: e.target.value })} />
+                  </div>
+                  {!editing && (
+                    <div>
+                      <label className="text-xs text-on-surface-variant block mb-1">Total Kg</label>
+                      <TextInput type="number" value={form.totalKg} onChange={(e) => setForm({ ...form, totalKg: Number(e.target.value) })} min={1} />
+                    </div>
+                  )}
+                  <div>
+                    <label className="text-xs text-on-surface-variant block mb-1">Price / kg</label>
+                    <TextInput type="number" value={form.pricePerKg} onChange={(e) => setForm({ ...form, pricePerKg: Number(e.target.value) })} min={0.01} step={0.01} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-on-surface-variant block mb-1">Min Order Kg</label>
+                    <TextInput type="number" value={form.minOrderKg} onChange={(e) => setForm({ ...form, minOrderKg: Number(e.target.value) })} min={1} />
+                  </div>
+                  <div>
+                    <label className="text-xs text-on-surface-variant block mb-1">Delivery Charge</label>
+                    <TextInput type="number" value={form.deliveryCharge} onChange={(e) => setForm({ ...form, deliveryCharge: Number(e.target.value) })} min={0} step={0.01} />
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Min Order Kg</label>
-                  <input
-                    type="number"
-                    value={form.minOrderKg}
-                    onChange={(e) => setForm({ ...form, minOrderKg: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    required
-                    min={1}
-                  />
+                  <label className="text-xs text-on-surface-variant block mb-1">Description</label>
+                  <textarea className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Delivery Charge</label>
-                  <input
-                    type="number"
-                    value={form.deliveryCharge}
-                    onChange={(e) => setForm({ ...form, deliveryCharge: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    required
-                    min={0}
-                    step={0.01}
-                  />
+                  <label className="text-xs text-on-surface-variant block mb-1">Image URL</label>
+                  <TextInput type="url" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
                 </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[#1b4332] mb-1">Description</label>
-                <textarea
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                  rows={3}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[#1b4332] mb-1">Image URL</label>
-                <input
-                  type="url"
-                  value={form.image}
-                  onChange={(e) => setForm({ ...form, image: e.target.value })}
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <Button type="submit" disabled={submitting} className="bg-[#2d6a4f] text-white hover:bg-[#1b4332]">
-                {submitting ? "Saving..." : editing ? "Update Batch" : "Create Batch"}
-              </Button>
-            </form>
+                <div className="flex gap-2">
+                  <Button type="submit" disabled={submitting} onClick={(e) => { e.preventDefault(); void handleSubmit(e as React.FormEvent); }}>
+                    {submitting ? "Saving..." : editing ? "Update Batch" : "Create Batch"}
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={resetForm}>Cancel</Button>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
           {/* Batches list */}
-          <h2 className="text-xl font-bold text-[#1b4332] mb-3">My Harvest Batches</h2>
-          {batches.length === 0 ? (
-            <div className="bg-white rounded-2xl p-6 text-center text-[#40916c] border border-[#e8f3ec]">
-              No batches yet.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {batches.map((b) => (
-                <div key={b._id} className="bg-white rounded-2xl border border-[#e8f3ec] p-5 shadow-sm">
-                  <div className="flex items-start justify-between mb-2 flex-wrap gap-2">
-                    <div>
-                      <h3 className="font-semibold text-[#1b4332]">{b.title}</h3>
-                      <p className="text-xs text-[#40916c]">{b.cropName} · {b.district}</p>
+          <div>
+            <h2 className="font-heading text-xl font-semibold text-primary mb-4">My Harvest Batches</h2>
+            {batches.length === 0 ? (
+              <Card className="p-8 text-center"><p className="text-on-surface-variant">No batches yet.</p></Card>
+            ) : (
+              <div className="space-y-3">
+                {batches.map((b) => (
+                  <Card key={b._id}>
+                    <div className="flex items-start justify-between mb-2 flex-wrap gap-2">
+                      <div>
+                        <h3 className="font-heading font-semibold">{b.title}</h3>
+                        <p className="text-xs text-on-surface-variant">{b.cropName} · {b.district}</p>
+                      </div>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${b.status === "open" ? "bg-success-container text-on-success-container" : "bg-surface-container-low text-on-surface-variant"}`}>
+                        {b.status}
+                      </span>
                     </div>
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${b.status === "open" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}>
-                      {b.status}
-                    </span>
-                  </div>
-                  <div className="text-sm text-[#40916c] space-y-1 mb-3">
-                    <p>Price: ৳{b.pricePerKg}/kg · Min: {b.minOrderKg} kg</p>
-                    <p>Sold: {b.totalKg - b.availableKg} / {b.totalKg} kg</p>
-                    <p>Harvest: {b.harvestDate.split("T")[0]}</p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {b.status === "open" && user.isVerified && (
-                      <Button size="sm" variant="outline" onClick={() => startEdit(b)}>
-                        <Edit2 className="w-3 h-3 mr-1" /> Edit
+                    <div className="text-sm text-on-surface-variant space-y-1 mb-3">
+                      <p>Price: ৳{b.pricePerKg}/kg · Min: {b.minOrderKg} kg</p>
+                      <p>Sold: {b.totalKg - b.availableKg} / {b.totalKg} kg</p>
+                      <p>Harvest: {b.harvestDate.split("T")[0]}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {b.status === "open" && user.isVerified && (
+                        <Button size="sm" variant="outline" onClick={() => startEdit(b)}>
+                          <Edit2 className="w-3 h-3 mr-1" /> Edit
+                        </Button>
+                      )}
+                      {validTransitions[b.status]?.map((next) => (
+                        <Button key={next} size="sm" variant="outline" onClick={() => handleStatusChange(b, next)}>
+                          {next === "dispatched" && "Dispatch"}
+                          {next === "cancelled" && "Cancel"}
+                          {next === "delivered" && "Mark Delivered"}
+                        </Button>
+                      ))}
+                      <Button size="sm" variant="outline" onClick={() => toggleOrders(b)}>
+                        <List className="w-3 h-3 mr-1" /> Orders
+                        {openOrdersFor === b._id ? <ChevronUp className="w-3 h-3 ml-1" /> : <ChevronDown className="w-3 h-3 ml-1" />}
                       </Button>
-                    )}
-                    {validTransitions[b.status]?.map((next) => (
-                      <Button
-                        key={next}
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleStatusChange(b, next)}
-                      >
-                        {next === "dispatched" && "Dispatch"}
-                        {next === "cancelled" && "Cancel"}
-                        {next === "delivered" && "Mark Delivered"}
-                      </Button>
-                    ))}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => toggleOrders(b)}
-                    >
-                      <List className="w-3 h-3 mr-1" /> Orders
-                      {openOrdersFor === b._id ? <ChevronUp className="w-3 h-3 ml-1" /> : <ChevronDown className="w-3 h-3 ml-1" />}
-                    </Button>
-                    {b.status === "open" && user.isVerified && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleDelete(b)}
-                      >
-                        <Trash2 className="w-3 h-3 mr-1" /> Delete
-                      </Button>
-                    )}
-                  </div>
-
-                  {openOrdersFor === b._id && (
-                    <div className="mt-4 border-t border-[#e8f3ec] pt-4">
-                      <h3 className="text-sm font-bold text-[#1b4332] mb-2">Orders Received</h3>
-                      {ordersLoading[b._id] ? (
-                        <div className="flex items-center gap-2 text-[#40916c] text-sm">
-                          <Loader2 className="w-4 h-4 animate-spin" /> Loading orders...
-                        </div>
-                      ) : (ordersByBatch[b._id] || []).length === 0 ? (
-                        <div className="text-sm text-[#40916c]">No orders for this batch.</div>
-                      ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-xs">
-                            <thead className="bg-[#e8f3ec]">
-                              <tr>
-                                <th className="text-left p-2 text-[#1b4332]">Tran ID</th>
-                                <th className="text-left p-2 text-[#1b4332]">Buyer</th>
-                                <th className="text-left p-2 text-[#1b4332]">Qty</th>
-                                <th className="text-left p-2 text-[#1b4332]">Amount</th>
-                                <th className="text-left p-2 text-[#1b4332]">Order Status</th>
-                                <th className="text-left p-2 text-[#1b4332]">Payment</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {(ordersByBatch[b._id] || []).map((o) => (
-                                <tr key={o._id} className="border-t border-[#e8f3ec]">
-                                  <td className="p-2 font-mono">{o.tranId}</td>
-                                  <td className="p-2">{o.buyerName || o.buyerEmail}</td>
-                                  <td className="p-2">{o.quantityKg} kg</td>
-                                  <td className="p-2 font-semibold text-[#2d6a4f]">৳{o.totalAmount}</td>
-                                  <td className="p-2">{o.status}</td>
-                                  <td className="p-2">{o.paymentStatus}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
+                      {b.status === "open" && user.isVerified && (
+                        <Button size="sm" variant="outline" onClick={() => handleDelete(b)}>
+                          <Trash2 className="w-3 h-3 mr-1" /> Delete
+                        </Button>
                       )}
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </>
+
+                    {openOrdersFor === b._id && (
+                      <div className="mt-4 border-t border-outline-variant/60 pt-4">
+                        <h3 className="font-heading text-sm font-semibold text-primary mb-2">Orders Received</h3>
+                        {ordersLoading[b._id] ? (
+                          <div className="flex items-center gap-2 text-xs text-on-surface-variant"><Loader2 className="animate-spin w-4 h-4" /> Loading orders...</div>
+                        ) : (ordersByBatch[b._id] || []).length === 0 ? (
+                          <p className="text-xs text-on-surface-variant">No orders for this batch.</p>
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-xs mt-1">
+                              <thead className="bg-surface-container-low">
+                                <tr>
+                                  <th className="p-2 text-left text-on-surface-variant">Tran ID</th>
+                                  <th className="p-2 text-left text-on-surface-variant">Buyer</th>
+                                  <th className="p-2 text-left text-on-surface-variant">Qty</th>
+                                  <th className="p-2 text-left text-on-surface-variant">Amount</th>
+                                  <th className="p-2 text-left text-on-surface-variant">Order Status</th>
+                                  <th className="p-2 text-left text-on-surface-variant">Payment</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {(ordersByBatch[b._id] || []).map((o) => (
+                                  <tr key={o._id} className="border-t border-outline-variant/60">
+                                    <td className="p-2 font-mono">{o.tranId}</td>
+                                    <td className="p-2">{o.buyerName || o.buyerEmail}</td>
+                                    <td className="p-2">{o.quantityKg} kg</td>
+                                    <td className="p-2 font-semibold">৳{o.totalAmount}</td>
+                                    <td className="p-2">{o.status}</td>
+                                    <td className="p-2">{o.paymentStatus}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </DashboardShell>
   );
