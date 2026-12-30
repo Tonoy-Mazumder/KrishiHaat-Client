@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/components/auth-provider";
+import { useAuth, getDashboardRoute } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -77,18 +77,10 @@ export function Navbar() {
               Harvest Assistant
             </Link>
           )}
-          {user?.role === "admin" && (
+          {user && (
             <Link
-              href="/dashboard/admin"
-              className={navLink(isActive("/dashboard/admin"))}
-            >
-              Admin
-            </Link>
-          )}
-          {user?.role !== "user" && (
-            <Link
-              href="/dashboard/operator"
-              className={navLink(isActive("/dashboard/operator"))}
+              href={getDashboardRoute(user.role)}
+              className={navLink(isActive(getDashboardRoute(user.role)))}
             >
               Dashboard
             </Link>

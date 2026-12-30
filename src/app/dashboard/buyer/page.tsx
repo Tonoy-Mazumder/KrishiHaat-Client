@@ -109,8 +109,8 @@ export default function BuyerDashboard() {
               { label: "Confirmed", value: confirmedOrders, icon: CheckCircle2 },
               { label: "Delivered", value: deliveredOrders, icon: Truck },
               { label: "Total Spent (BDT)", value: totalSpent.toFixed(2), icon: CheckCircle2 },
-            ].map((s, i) => (
-              <div key={i} className="bg-white rounded-2xl p-4 border border-[#e8f3ec] shadow-sm">
+            ].map((s) => (
+              <div key={s.label} className="bg-white rounded-2xl p-4 border border-[#e8f3ec] shadow-sm">
                 <p className="text-xs text-[#40916c] mb-1">{s.label}</p>
                 <p className="text-2xl font-bold text-[#1b4332]">{s.value}</p>
               </div>

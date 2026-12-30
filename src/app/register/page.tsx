@@ -1,17 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
 import { BANGLADESH_DISTRICTS } from "@/lib/districts";
 import { registerUser, type UserRole } from "@/lib/auth";
-import { getDashboardRoute } from "@/components/auth-provider";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
-  const { user, isLoading } = useAuth();
+  const searchParams = useSearchParams();
+  const { user, isLoading, setUser } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,10 +23,12 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (!isLoading && user) {
-    router.replace(getDashboardRoute(user.role));
-    return null;
-  }
+  // If already logged in, bounce to the role-based dashboard (or returnUrl).
+  useEffect(() => {
+    if (isLoading || !user) return;
+    const target = (searchParams.get("returnUrl") || "/dashboard") as string;
+    router.replace(isSafeUrl(target) ? target : "/dashboard");
+  }, [isLoading, user, router, searchParams]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +45,7 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await registerUser({
+      const createdUser = await registerUser({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -52,7 +54,9 @@ export default function RegisterPage() {
         farmName: accountType === "operator" ? farmName.trim() : undefined,
         accountType,
       });
-      router.replace("/dashboard");
+      setUser(createdUser);
+      const target = (searchParams.get("returnUrl") || "/dashboard") as string;
+      router.replace(isSafeUrl(target) ? target : "/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
     } finally {
@@ -234,4 +238,22 @@ export default function RegisterPage() {
       </main>
     </div>
   );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-black">Loading...</div>}>
+      <RegisterForm />
+    </Suspense>
+  );
+}
+
+/** Allow only same-origin relative URLs to prevent open redirects. */
+function isSafeUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return parsed.origin === window.location.origin;
+  } catch {
+    return false;
+  }
 }

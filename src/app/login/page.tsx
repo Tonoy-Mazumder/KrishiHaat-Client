@@ -1,35 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
 import { loginUser } from "@/lib/auth";
-import { getDashboardRoute } from "@/components/auth-provider";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
-  const { user, isLoading } = useAuth();
+  const searchParams = useSearchParams();
+  const { user, isLoading, setUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // If already logged in, bounce to the dashboard.
-  if (!isLoading && user) {
-    router.replace(getDashboardRoute(user.role));
-    return null;
-  }
+  // If already logged in, bounce to the role-based dashboard (or returnUrl).
+  useEffect(() => {
+    if (isLoading || !user) return;
+    const target = (searchParams.get("returnUrl") || "/dashboard") as string;
+    router.replace(isSafeUrl(target) ? target : "/dashboard");
+  }, [isLoading, user, router, searchParams]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setSubmitting(true);
     try {
-      await loginUser(email.trim(), password);
-    
-      router.push("/dashboard");
+      const loggedInUser = await loginUser(email.trim(), password);
+      setUser(loggedInUser);
+      const target = (searchParams.get("returnUrl") || "/dashboard") as string;
+      router.replace(isSafeUrl(target) ? target : "/dashboard");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Login failed. Please try again."
@@ -118,4 +120,22 @@ export default function LoginPage() {
       </main>
     </div>
   );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-black">Loading...</div>}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+/** Allow only same-origin relative URLs to prevent open redirects. */
+function isSafeUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url, window.location.origin);
+    return parsed.origin === window.location.origin;
+  } catch {
+    return false;
+  }
 }
