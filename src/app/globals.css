@@ -1,4 +1,68 @@
 @import "tailwindcss";
+/* KrishiHaat Hero Entrance Animations */
+@keyframes kh-hero-image-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes kh-hero-heading-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kh-hero-description-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kh-hero-cta-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Apply animation defaults */
+.kh-hero-image-enter {
+  animation: kh-hero-image-enter 600ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.kh-hero-heading-enter {
+  animation: kh-hero-heading-enter 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.kh-hero-description-enter {
+  animation: kh-hero-description-enter 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation-delay: 200ms;
+}
+
+.kh-hero-cta-enter {
+  animation: kh-hero-cta-enter 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation-delay: 400ms;
+}
+
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 

@@ -30,6 +30,7 @@ export default function Home() {
     availableKg: number;
     totalKg: number;
   }>>([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
 
@@ -141,17 +142,17 @@ export default function Home() {
               <span className="inline-block text-xs font-medium text-secondary uppercase tracking-[0.2px]">
                 Farm-to-Home Marketplace
               </span>
-              <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-semibold text-primary leading-tight tracking-tight">
+              <h1 className="font-heading text-3xl md:text-4xl lg:text-5xl font-semibold text-primary leading-tight tracking-tight kh-hero-heading-enter">
                 Fresh Harvest, Direct from the Farm to Your Home
               </h1>
-              <p className="text-lg text-on-surface-variant max-w-xl leading-relaxed">
+              <p className="text-lg text-on-surface-variant max-w-xl leading-relaxed kh-hero-description-enter">
                 Pre-order seasonal produce from verified farmer groups across Bangladesh.
                 Know your farmer, pay fair prices, and receive fresh harvest straight from the source.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <Link
                   href="/batches"
-                  className="inline-flex items-center justify-center h-10 px-6 font-medium rounded-md text-primary-foreground bg-secondary hover:bg-secondary/90"
+                  className="inline-flex items-center justify-center h-10 px-6 font-medium rounded-md text-primary-foreground bg-secondary hover:bg-secondary/90 kh-hero-cta-enter"
                 >
                   Explore Harvest <ArrowRight className="ml-2 w-4 h-4" />
                 </Link>
@@ -163,12 +164,13 @@ export default function Home() {
                 </Link>
               </div>
             </div>
-            <div className="relative hidden lg:block">
+            <div className="relative lg:block">
               <div className="aspect-[4/3] rounded-lg overflow-hidden border border-outline-variant/60 shadow-sm">
                 <img
                   src="/images/hero-farmers.webp"
                   alt="Bangladeshi farmers harvesting fresh produce"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover kh-hero-image-enter"
+                  loading="eager"
                 />
               </div>
             </div>
