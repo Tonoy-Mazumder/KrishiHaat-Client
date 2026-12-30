@@ -85,6 +85,22 @@ export function Navbar() {
               Dashboard
             </Link>
           )}
+          {user && (
+            <Link
+              href="/profile"
+              className={navLink(isActive("/profile"))}
+            >
+              Profile
+            </Link>
+          )}
+          {user?.role === "user" && (
+            <Link
+              href="/ai"
+              className={navLink(isActive("/ai"))}
+            >
+              Harvest Assistant
+            </Link>
+          )}
         </div>
 
         {/* Auth links */}
