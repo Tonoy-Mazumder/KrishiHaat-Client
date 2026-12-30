@@ -84,7 +84,6 @@ export default function BatchesPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
-
   // Sync URL params when filters change (client-side navigation + history)
   useEffect(() => {
     const newUrl = buildUrl(debouncedSearch, category, district, sort, page);
@@ -108,16 +107,20 @@ export default function BatchesPage() {
         if (district) params.set("district", district);
 
         const response = await apiRequest<{
-          batches: Batch[];
-          total: number;
-          page: number;
-          totalPages: number;
+          success: boolean;
+          data: {
+            batches: Batch[];
+            total: number;
+            page: number;
+            totalPages: number;
+          };
         }>(`/api/batches?${params.toString()}`);
 
-        if (response && response.batches) {
-          setBatches(response.batches);
-          setTotal(response.total || 0);
-          setTotalPages(response.totalPages || 1);
+        const data = response?.data;
+        if (data && Array.isArray(data.batches)) {
+          setBatches(data.batches);
+          setTotal(data.total || 0);
+          setTotalPages(data.totalPages || 1);
         } else {
           setBatches([]);
           setTotal(0);

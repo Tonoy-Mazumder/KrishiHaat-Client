@@ -65,12 +65,16 @@ export default function BatchDetailsPage() {
         setHasError(false);
         setNotFound(false);
 
-        const response = await apiRequest<{ batch?: Batch } & Batch>(
+        const response = await apiRequest<{ success: boolean; data: { batch: Batch } }>(
           `/api/batches/${id}`
         );
 
-        const data = (response as any)?.batch || response;
-        setBatch(data as Batch);
+        const data = response?.data?.batch;
+        if (data) {
+          setBatch(data as Batch);
+        } else {
+          setNotFound(true);
+        }
       } catch (err: any) {
         if (err?.message?.toLowerCase().includes("not found")) {
           setNotFound(true);
