@@ -30,29 +30,39 @@ export default function Home() {
     availableKg: number;
     totalKg: number;
   }>>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     ;(async () => {
       try {
+        setIsLoading(true);
+        setHasError(false);
         const response = await apiRequest<{
-          batches: Array<{
-            _id: string;
-            cropName: string;
-            title: string;
-            image: string;
-            pricePerKg: number;
-            district: string;
-            harvestDate: string;
-            availableKg: number;
-            totalKg: number;
-          }>;
-          total: number;
-          page: number;
-          totalPages: number;
+          success: boolean;
+          data: {
+            batches: Array<{
+              _id: string;
+              cropName: string;
+              title: string;
+              image: string;
+              pricePerKg: number;
+              district: string;
+              harvestDate: string;
+              availableKg: number;
+              totalKg: number;
+            }>;
+            total: number;
+            page: number;
+            totalPages: number;
+          };
         }>("/api/batches?page=1&limit=6&sort=harvestDate-asc");
 
-        if (response && response.batches) {
-          setBatches(response.batches.map((b) => ({
+        if (cancelled) return;
+        const data = response?.data;
+        if (data && Array.isArray(data.batches)) {
+          setBatches(data.batches.slice(0, 4).map((b) => ({
             id: b._id,
             cropName: b.cropName,
             title: b.title,
@@ -63,11 +73,17 @@ export default function Home() {
             availableKg: b.availableKg,
             totalKg: b.totalKg,
           })));
+        } else {
+          setBatches([]);
         }
       } catch (error) {
         console.error("Failed to fetch batches:", error);
+        if (!cancelled) setHasError(true);
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
     })();
+    return () => { cancelled = true; };
   }, []);
 
   const getCropImage = (cropName: string): string => {
@@ -77,6 +93,20 @@ export default function Home() {
     if (name.includes("rice")) return "/images/rice-harvest.webp";
     return "/images/fresh-vegetables.webp";
   };
+
+  function HarvestCardSkeleton() {
+    return (
+      <div className="flex flex-col overflow-hidden rounded-lg border border-outline-variant/60 bg-surface-container-lowest shadow-sm">
+        <div className="aspect-[4/3] w-full bg-surface-container-low animate-pulse" />
+        <div className="flex flex-1 flex-col gap-3 p-5">
+          <div className="h-4 w-2/3 rounded bg-surface-container-low animate-pulse" />
+          <div className="h-3 w-1/2 rounded bg-surface-container-low animate-pulse" />
+          <div className="h-3 w-full rounded bg-surface-container-low animate-pulse" />
+          <div className="h-9 w-full rounded bg-surface-container-low animate-pulse" />
+        </div>
+      </div>
+    );
+  }
 
   const trustItems = [
     {
@@ -176,9 +206,25 @@ export default function Home() {
           </Link>
         </div>
 
-        {batches.length === 0 ? (
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {[...Array(4)].map((_, i) => (
+              <HarvestCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : hasError ? (
           <div className="text-center py-16 text-on-surface-variant">
-            <p className="text-sm">Loading harvest batches...</p>
+            <p className="text-sm mb-3">Unable to load harvest batches.</p>
+            <Link href="/batches" className="text-secondary hover:underline">
+              Browse all batches
+            </Link>
+          </div>
+        ) : batches.length === 0 ? (
+          <div className="text-center py-16 text-on-surface-variant">
+            <p className="text-sm mb-3">No harvest batches available right now.</p>
+            <Link href="/batches" className="text-secondary hover:underline">
+              Browse all batches
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
