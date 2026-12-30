@@ -43,17 +43,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isLoading) return;
 
-    const isProtected =
-      pathname !== "/" && pathname !== "/login" && pathname !== "/register";
+    // Public routes that do not require authentication. Batch listing/details
+    // and payment result pages are viewable by guests; only actions (ordering,
+    // payment init) require login.
+    const isPublic =
+      pathname === "/" ||
+      pathname === "/login" ||
+      pathname === "/register" ||
+      pathname.startsWith("/batches") ||
+      pathname.startsWith("/payment");
+
+    const isProtected = !isPublic;
 
     if (!user) {
       if (isProtected) router.replace("/login");
       return;
     }
 
-    // Authenticated users should not sit on login/register.
+    // Authenticated users should not sit on login/register, but honor an
+    // optional `returnUrl` query parameter (e.g. after a guest clicks
+    // "Order" on a batch details page).
     if (pathname === "/login" || pathname === "/register") {
-      router.replace("/dashboard");
+      const returnUrl =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("returnUrl")
+          : null;
+      router.replace(returnUrl || "/dashboard");
       return;
     }
 

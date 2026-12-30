@@ -28,7 +28,8 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await loginUser(email.trim(), password);
-      router.replace("/dashboard");
+    
+      router.push("/dashboard");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Login failed. Please try again."
