@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/form-controls";
 import { Card, CardHeader, CardTitle, CardContent, StatCard } from "@/components/ui/card";
 import { Loader2, Plus, Edit2, Trash2, List, ChevronDown, ChevronUp } from "lucide-react";
+import { toast } from "sonner";
 
 interface Batch {
   _id: string;
@@ -213,18 +214,20 @@ export default function OperatorDashboard() {
   };
 
   const handleDelete = async (b: Batch) => {
-    if (!confirm(`Delete batch "${b.title}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete batch "${b.title}"? This cannot be undone.`)) return;
     try {
       await apiRequest(`/api/batches/${b._id}`, { method: "DELETE" });
       await loadBatchesAndStats();
+      toast.success("Harvest batch deleted successfully.");
     } catch (err: any) {
       setError(err?.message || "Failed to delete batch");
+      toast.error("Failed to delete harvest batch. Please try again.");
     }
   };
 
   const handleStatusChange = async (b: Batch, newStatus: string) => {
     if (newStatus === "cancelled") {
-      const ok = confirm(
+      const ok = window.confirm(
         `Cancel batch "${b.title}"? Associated confirmed orders will be cancelled and their payment status set to refund_pending.`
       );
       if (!ok) return;
@@ -235,8 +238,10 @@ export default function OperatorDashboard() {
         body: { status: newStatus },
       });
       await loadBatchesAndStats();
+      toast.success("Harvest batch cancelled successfully.");
     } catch (err: any) {
       setError(err?.message || "Failed to update status");
+      toast.error("Failed to update batch status. Please try again.");
     }
   };
 
