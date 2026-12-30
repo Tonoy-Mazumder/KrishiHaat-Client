@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/components/auth-provider";
 import { Navbar } from "@/components/ui/navbar";
 import Footer from "@/components/ui/footer";
+import { Toaster } from "sonner";
 
 const jost = Jost({
   variable: "--font-jost",
@@ -43,6 +44,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
+          <Toaster />
         </AuthProvider>
       </body>
     </html>
