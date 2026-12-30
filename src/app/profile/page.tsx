@@ -104,10 +104,10 @@ export default function ProfilePage() {
 
   return (
     <DashboardShell user={user} onSignOut={signOut}>
-      <h1 className="text-2xl font-bold text-[#1b4332] mb-4">My Profile</h1>
+      <h1 className="text-2xl font-bold text-primary mb-4">My Profile</h1>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-[#40916c]">
+        <div className="flex items-center gap-2 text-on-surface-variant">
           <Loader2 className="w-5 h-5 animate-spin" /> Loading profile...
         </div>
       ) : error ? (
@@ -116,18 +116,18 @@ export default function ProfilePage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Read-only info card */}
           <div className="bg-white rounded-2xl border border-[#e8f3ec] p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[#1b4332] mb-4">Account Info</h2>
+            <h2 className="text-lg font-bold text-primary mb-4">Account Info</h2>
             <div className="space-y-3 text-sm">
-              <div className="flex items-center gap-2 text-[#40916c]">
+              <div className="flex items-center gap-2 text-on-surface-variant">
                 <User className="w-4 h-4" />
-                <span className="font-medium text-[#1b4332]">{profile?.name}</span>
+                <span className="font-medium text-primary">{profile?.name}</span>
               </div>
-              <div className="flex items-center gap-2 text-[#40916c]">
+              <div className="flex items-center gap-2 text-on-surface-variant">
                 <ShieldCheck className="w-4 h-4" />
                 <span>{profile?.email}</span>
               </div>
-              <div className="flex items-center gap-2 text-[#40916c]">
-                <span className="px-2 py-1 rounded-full text-xs font-semibold bg-[#e8f3ec] text-[#1b4332]">
+              <div className="flex items-center gap-2 text-on-surface-variant">
+                <span className="px-2 py-1 rounded-full text-xs font-semibold bg-surface-container-low text-primary">
                   {profile?.role}
                 </span>
                 {profile?.role === "operator" && (
@@ -137,27 +137,27 @@ export default function ProfilePage() {
                 )}
               </div>
               {profile?.phone && (
-                <div className="flex items-center gap-2 text-[#40916c]">
+                <div className="flex items-center gap-2 text-on-surface-variant">
                   <Phone className="w-4 h-4" />
                   <span>{profile.phone}</span>
                 </div>
               )}
               {profile?.district && (
-                <div className="flex items-center gap-2 text-[#40916c]">
+                <div className="flex items-center gap-2 text-on-surface-variant">
                   <MapPin className="w-4 h-4" />
                   <span>{profile.district}</span>
                 </div>
               )}
               {profile?.farmName && (
-                <div className="flex items-center gap-2 text-[#40916c]">
+                <div className="flex items-center gap-2 text-on-surface-variant">
                   <Building2 className="w-4 h-4" />
                   <span>{profile.farmName}</span>
                 </div>
               )}
               {profile?.image && (
-                <div className="flex items-center gap-2 text-[#40916c]">
+                <div className="flex items-center gap-2 text-on-surface-variant">
                   <ImageIcon className="w-4 h-4" />
-                  <a href={profile.image} target="_blank" rel="noreferrer" className="text-[#2d6a4f] hover:underline break-all">
+                  <a href={profile.image} target="_blank" rel="noreferrer" className="text-secondary hover:underline break-all">
                     View image
                   </a>
                 </div>
@@ -167,8 +167,8 @@ export default function ProfilePage() {
 
           {/* Edit form */}
           <div className="md:col-span-2 bg-white rounded-2xl border border-[#e8f3ec] p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[#1b4332] mb-4">Edit Profile</h2>
-            <p className="text-sm text-[#40916c] mb-4">
+            <h2 className="text-lg font-bold text-primary mb-4">Edit Profile</h2>
+            <p className="text-sm text-on-surface-variant mb-4">
               Email, role and verification status cannot be changed here.
             </p>
             {formError && (
@@ -179,7 +179,7 @@ export default function ProfilePage() {
             )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[#1b4332] mb-1">Name</label>
+                <label className="block text-sm font-medium text-primary mb-1">Name</label>
                 <input
                   type="text"
                   value={name}
@@ -189,7 +189,7 @@ export default function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1b4332] mb-1">Image URL</label>
+                <label className="block text-sm font-medium text-primary mb-1">Image URL</label>
                 <input
                   type="url"
                   value={image}
@@ -199,7 +199,7 @@ export default function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1b4332] mb-1">Phone</label>
+                <label className="block text-sm font-medium text-primary mb-1">Phone</label>
                 <input
                   type="tel"
                   value={phone}
@@ -209,7 +209,7 @@ export default function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1b4332] mb-1">District</label>
+                <label className="block text-sm font-medium text-primary mb-1">District</label>
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
@@ -222,7 +222,7 @@ export default function ProfilePage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-[#1b4332] mb-1">Address</label>
+                <label className="block text-sm font-medium text-primary mb-1">Address</label>
                 <textarea
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
@@ -232,7 +232,7 @@ export default function ProfilePage() {
               </div>
               {isOperator && (
                 <div>
-                  <label className="block text-sm font-medium text-[#1b4332] mb-1">Farm Name</label>
+                  <label className="block text-sm font-medium text-primary mb-1">Farm Name</label>
                   <input
                     type="text"
                     value={farmName}
@@ -241,7 +241,7 @@ export default function ProfilePage() {
                   />
                 </div>
               )}
-              <Button type="submit" disabled={saving} className="bg-[#2d6a4f] text-white hover:bg-[#1b4332]">
+              <Button type="submit" disabled={saving} className="bg-secondary text-white hover:bg-[#1b4332]">
                 {saving ? "Saving..." : "Save Changes"}
               </Button>
             </form>

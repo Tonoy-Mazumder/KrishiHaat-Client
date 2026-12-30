@@ -3,7 +3,7 @@ import { Jost, Instrument_Sans, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth-provider";
 import { Navbar } from "@/components/ui/navbar";
-import { Footer } from "@/components/ui/footer";
+import Footer from "@/components/ui/footer";
 
 const jost = Jost({
   variable: "--font-jost",
