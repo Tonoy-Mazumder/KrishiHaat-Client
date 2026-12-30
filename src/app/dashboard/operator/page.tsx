@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,8 +7,36 @@ import { useAuth } from "@/components/auth-provider";
 import { apiRequest } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/form-controls";
-import { Card, CardHeader, CardTitle, CardContent, StatCard } from "@/components/ui/card";
-import { Loader2, Plus, Edit2, Trash2, List, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Card,
+  StatCard,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
+import {
+  Loader2,
+  Plus,
+  Edit2,
+  Trash2,
+  List,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import { toast } from "sonner";
 
 interface Batch {
@@ -58,119 +87,197 @@ interface Order {
   createdAt: string;
 }
 
+const initialForm = {
+  cropId: "",
+  title: "",
+  description: "",
+  image: "",
+  district: "",
+  harvestDate: "",
+  totalKg: 0,
+  pricePerKg: 0,
+  minOrderKg: 1,
+  deliveryCharge: 0,
+};
+
 export default function OperatorDashboard() {
   const { user, isLoading, signOut } = useAuth();
+
   const [batches, setBatches] = useState<Batch[]>([]);
   const [crops, setCrops] = useState<Crop[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [showForm, setShowForm] = useState(false);
+
+  // Create and Edit Dialog states.
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [editingDialogOpen, setEditingDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Batch | null>(null);
+
+  // Cancel Dialog states.
+  const [cancelBatch, setCancelBatch] = useState<Batch | null>(null);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+
+  // Delete Dialog states.
+  const [deleteBatch, setDeleteBatch] = useState<Batch | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [stats, setStats] = useState<OperatorStats | null>(null);
 
-  const [ordersByBatch, setOrdersByBatch] = useState<Record<string, Order[]>>({});
-  const [ordersLoading, setOrdersLoading] = useState<Record<string, boolean>>({});
+  const [ordersByBatch, setOrdersByBatch] = useState<
+    Record<string, Order[]>
+  >({});
+
+  const [ordersLoading, setOrdersLoading] = useState<
+    Record<string, boolean>
+  >({});
+
   const [openOrdersFor, setOpenOrdersFor] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
-    cropId: "",
-    title: "",
-    description: "",
-    image: "",
-    district: "",
-    harvestDate: "",
-    totalKg: 0,
-    pricePerKg: 0,
-    minOrderKg: 1,
-    deliveryCharge: 0,
-  });
+  const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
+  // Load batches and statistics.
   const loadBatchesAndStats = async () => {
     try {
       const [batchesRes, statsRes] = await Promise.all([
-        apiRequest<{ success: boolean; data: { batches: Batch[] } }>("/api/batches?page=1&limit=100"),
-        apiRequest<{ success: boolean; data: OperatorStats }>("/api/operator/stats"),
+        apiRequest<{
+          success: boolean;
+          data: { batches: Batch[] };
+        }>("/api/batches?page=1&limit=100"),
+
+        apiRequest<{
+          success: boolean;
+          data: OperatorStats;
+        }>("/api/operator/stats"),
       ]);
+
       const allBatches = Array.isArray(batchesRes?.data?.batches)
         ? batchesRes.data.batches
         : [];
-      setBatches(allBatches.filter((b) => b.operatorEmail === user?.email));
+
+      setBatches(
+        allBatches.filter(
+          (batch) => batch.operatorEmail === user?.email
+        )
+      );
+
       setStats(statsRes?.data || null);
     } catch (err: any) {
       setError(err?.message || "Failed to load data");
     }
   };
 
+  // Load initial dashboard data.
   useEffect(() => {
     if (!user || user.role !== "operator") return;
-    (async () => {
+
+    let isActive = true;
+
+    const loadDashboard = async () => {
       try {
         const [batchesRes, cropsRes, statsRes] = await Promise.all([
-          apiRequest<{ success: boolean; data: { batches: Batch[] } }>("/api/batches?page=1&limit=100"),
-          apiRequest<{ success: boolean; data: { crops: Crop[] } }>("/api/crops"),
-          apiRequest<{ success: boolean; data: OperatorStats }>("/api/operator/stats"),
+          apiRequest<{
+            success: boolean;
+            data: { batches: Batch[] };
+          }>("/api/batches?page=1&limit=100"),
+
+          apiRequest<{
+            success: boolean;
+            data: { crops: Crop[] };
+          }>("/api/crops"),
+
+          apiRequest<{
+            success: boolean;
+            data: OperatorStats;
+          }>("/api/operator/stats"),
         ]);
+
+        if (!isActive) return;
+
         const allBatches = Array.isArray(batchesRes?.data?.batches)
           ? batchesRes.data.batches
           : [];
-        setBatches(allBatches.filter((b) => b.operatorEmail === user.email));
+
+        setBatches(
+          allBatches.filter(
+            (batch) => batch.operatorEmail === user.email
+          )
+        );
+
         const allCrops = Array.isArray(cropsRes?.data?.crops)
           ? cropsRes.data.crops
           : [];
-        setCrops(allCrops.filter((c) => c.isActive));
+
+        setCrops(allCrops.filter((crop) => crop.isActive));
         setStats(statsRes?.data || null);
       } catch (err: any) {
-        setError(err?.message || "Failed to load data");
+        if (isActive) {
+          setError(err?.message || "Failed to load data");
+        }
       } finally {
-        setLoading(false);
+        if (isActive) {
+          setLoading(false);
+        }
       }
-    })();
+    };
+
+    void loadDashboard();
+
+    return () => {
+      isActive = false;
+    };
   }, [user]);
 
-  if (isLoading) return <main className="p-8">Loading...</main>;
-  if (!user || user.role !== "operator") return <main className="p-8">Checking session...</main>;
-
+  // Reset form.
   const resetForm = () => {
-    setForm({
-      cropId: "",
-      title: "",
-      description: "",
-      image: "",
-      district: "",
-      harvestDate: "",
-      totalKg: 0,
-      pricePerKg: 0,
-      minOrderKg: 1,
-      deliveryCharge: 0,
-    });
+    setForm(initialForm);
     setEditing(null);
     setFormError("");
   };
 
-  const startEdit = (b: Batch) => {
-    setEditing(b);
-    setForm({
-      cropId: "",
-      title: b.title,
-      description: b.description,
-      image: b.image,
-      district: b.district,
-      harvestDate: b.harvestDate.split("T")[0],
-      totalKg: b.totalKg,
-      pricePerKg: b.pricePerKg,
-      minOrderKg: b.minOrderKg,
-      deliveryCharge: b.deliveryCharge,
-    });
-    setShowForm(true);
+  // Open Create Dialog.
+  const startCreate = () => {
+    resetForm();
+    setCreateDialogOpen(true);
   };
 
+  // Open Edit Dialog.
+  const startEdit = (batch: Batch) => {
+    setCreateDialogOpen(false);
+
+    setEditing(batch);
+
+    setForm({
+      cropId: "",
+      title: batch.title,
+      description: batch.description,
+      image: batch.image,
+      district: batch.district,
+      harvestDate: batch.harvestDate.split("T")[0],
+      totalKg: batch.totalKg,
+      pricePerKg: batch.pricePerKg,
+      minOrderKg: batch.minOrderKg,
+      deliveryCharge: batch.deliveryCharge,
+    });
+
+    setFormError("");
+    setEditingDialogOpen(true);
+  };
+
+  // Create or update batch.
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (submitting) return;
+
     setFormError("");
     setSubmitting(true);
+
+    const isEditing = Boolean(editing);
+
     try {
       if (editing) {
         await apiRequest(`/api/batches/${editing._id}`, {
@@ -203,8 +310,17 @@ export default function OperatorDashboard() {
           },
         });
       }
+
       await loadBatchesAndStats();
-      setShowForm(false);
+
+      if (isEditing) {
+        setEditingDialogOpen(false);
+        toast.success("Harvest batch updated successfully.");
+      } else {
+        setCreateDialogOpen(false);
+        toast.success("Harvest batch created successfully.");
+      }
+
       resetForm();
     } catch (err: any) {
       setFormError(err?.message || "Failed to save batch");
@@ -213,55 +329,121 @@ export default function OperatorDashboard() {
     }
   };
 
-  const handleDelete = async (b: Batch) => {
-    if (!window.confirm(`Delete batch "${b.title}"? This cannot be undone.`)) return;
+  // Open Delete Confirmation Dialog.
+  const handleDelete = (batch: Batch) => {
+    setDeleteBatch(batch);
+    setDeleteDialogOpen(true);
+  };
+
+  // Confirm batch deletion.
+  const confirmDelete = async () => {
+    if (!deleteBatch || isDeleting) return;
+
+    setIsDeleting(true);
+
     try {
-      await apiRequest(`/api/batches/${b._id}`, { method: "DELETE" });
+      await apiRequest(`/api/batches/${deleteBatch._id}`, {
+        method: "DELETE",
+      });
+
+      setDeleteDialogOpen(false);
+      setDeleteBatch(null);
+
       await loadBatchesAndStats();
+
       toast.success("Harvest batch deleted successfully.");
     } catch (err: any) {
       setError(err?.message || "Failed to delete batch");
       toast.error("Failed to delete harvest batch. Please try again.");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  const handleStatusChange = async (b: Batch, newStatus: string) => {
+  // Open cancellation dialog or update another status.
+  const handleStatusChange = async (
+    batch: Batch,
+    newStatus: string
+  ) => {
     if (newStatus === "cancelled") {
-      const ok = window.confirm(
-        `Cancel batch "${b.title}"? Associated confirmed orders will be cancelled and their payment status set to refund_pending.`
-      );
-      if (!ok) return;
+      setCancelBatch(batch);
+      setCancelDialogOpen(true);
+      return;
     }
+
     try {
-      await apiRequest(`/api/batches/${b._id}/status`, {
+      await apiRequest(`/api/batches/${batch._id}/status`, {
         method: "PATCH",
         body: { status: newStatus },
       });
+
       await loadBatchesAndStats();
-      toast.success("Harvest batch cancelled successfully.");
+
+      toast.success(`Batch ${newStatus} successfully.`);
     } catch (err: any) {
       setError(err?.message || "Failed to update status");
       toast.error("Failed to update batch status. Please try again.");
     }
   };
 
-  const toggleOrders = async (b: Batch) => {
-    if (openOrdersFor === b._id) {
+  // Confirm batch cancellation.
+  const confirmCancellation = async () => {
+    if (!cancelBatch || isCancelling) return;
+
+    setIsCancelling(true);
+
+    try {
+      await apiRequest(`/api/batches/${cancelBatch._id}/status`, {
+        method: "PATCH",
+        body: { status: "cancelled" },
+      });
+
+      setCancelDialogOpen(false);
+      setCancelBatch(null);
+
+      await loadBatchesAndStats();
+
+      toast.success("Harvest batch cancelled successfully.");
+    } catch (err: any) {
+      setError(err?.message || "Failed to cancel batch");
+      toast.error("Failed to cancel harvest batch. Please try again.");
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
+  // Show or hide orders.
+  const toggleOrders = async (batch: Batch) => {
+    if (openOrdersFor === batch._id) {
       setOpenOrdersFor(null);
       return;
     }
-    setOpenOrdersFor(b._id);
-    if (!ordersByBatch[b._id]) {
-      setOrdersLoading((prev) => ({ ...prev, [b._id]: true }));
+
+    setOpenOrdersFor(batch._id);
+
+    if (!ordersByBatch[batch._id]) {
+      setOrdersLoading((prev) => ({
+        ...prev,
+        [batch._id]: true,
+      }));
+
       try {
-        const res = await apiRequest<{ success: boolean; data: { orders: Order[] } }>(
-          `/api/batches/${b._id}/orders`
-        );
-        setOrdersByBatch((prev) => ({ ...prev, [b._id]: res?.data?.orders || [] }));
+        const res = await apiRequest<{
+          success: boolean;
+          data: { orders: Order[] };
+        }>(`/api/batches/${batch._id}/orders`);
+
+        setOrdersByBatch((prev) => ({
+          ...prev,
+          [batch._id]: res?.data?.orders || [],
+        }));
       } catch (err: any) {
         setError(err?.message || "Failed to load orders");
       } finally {
-        setOrdersLoading((prev) => ({ ...prev, [b._id]: false }));
+        setOrdersLoading((prev) => ({
+          ...prev,
+          [batch._id]: false,
+        }));
       }
     }
   };
@@ -273,23 +455,34 @@ export default function OperatorDashboard() {
     cancelled: [],
   };
 
+  if (isLoading) {
+    return <main className="p-8">Loading...</main>;
+  }
+
+  if (!user || user.role !== "operator") {
+    return <main className="p-8">Checking session...</main>;
+  }
+
   return (
     <DashboardShell user={user} onSignOut={signOut}>
+      {/* Dashboard Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-heading font-semibold text-primary">Operator Dashboard</h1>
+          <h1 className="text-2xl font-heading font-semibold text-primary">
+            Operator Dashboard
+          </h1>
+
           {!user.isVerified && (
-            <p className="text-sm text-on-surface-variant">Account pending admin verification.</p>
+            <p className="text-sm text-on-surface-variant">
+              Account pending admin verification.
+            </p>
           )}
         </div>
+
         {user.isVerified && (
-          <Button
-            onClick={() => {
-              resetForm();
-              setShowForm((v) => !v);
-            }}
-          >
-            <Plus className="w-4 h-4 mr-2" /> {showForm ? "Cancel" : "Create Batch"}
+          <Button onClick={startCreate}>
+            <Plus className="w-4 h-4 mr-2" />
+            Create Batch
           </Button>
         )}
       </div>
@@ -297,170 +490,739 @@ export default function OperatorDashboard() {
       {!user.isVerified && (
         <div className="mb-6 rounded-lg border border-warning-container/40 bg-warning-container p-4">
           <div className="flex items-center gap-2 text-sm font-medium mb-1">
-            <span className="text-warning">Verification required</span>
+            <span className="text-warning">
+              Verification required
+            </span>
           </div>
-          <p className="text-xs">Your account is waiting for admin verification. You can create batches after an admin verifies you.</p>
+
+          <p className="text-xs">
+            Your account is waiting for admin verification. You can create
+            batches after an admin verifies you.
+          </p>
         </div>
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2"><Loader2 className="animate-spin" /> Loading...</div>
+        <div className="flex items-center gap-2">
+          <Loader2 className="animate-spin" />
+          Loading...
+        </div>
       ) : error ? (
-        <div className="mb-6 rounded-md p-4 bg-error-container text-on-error-container">{error}</div>
+        <div className="mb-6 rounded-md p-4 bg-error-container text-on-error-container">
+          {error}
+        </div>
       ) : (
         <div className="space-y-6">
-          {/* Stats */}
+          {/* Statistics */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-2">
-            <StatCard label="Total Batches" value={stats?.totalBatches ?? 0} />
-            <StatCard label="Open Batches" value={stats?.openBatches ?? 0} />
-            <StatCard label="Total Kg Offered" value={stats?.totalKg ?? 0} />
-            <StatCard label="Sold Kg" value={stats?.soldKg ?? 0} />
-            <StatCard label="Available Kg" value={stats?.availableKg ?? 0} />
-            <StatCard label="Valid Revenue (BDT)" value={(stats?.totalRevenue ?? 0).toFixed(2)} />
+            <StatCard
+              label="Total Batches"
+              value={stats?.totalBatches ?? 0}
+            />
+
+            <StatCard
+              label="Open Batches"
+              value={stats?.openBatches ?? 0}
+            />
+
+            <StatCard
+              label="Total Kg Offered"
+              value={stats?.totalKg ?? 0}
+            />
+
+            <StatCard
+              label="Sold Kg"
+              value={stats?.soldKg ?? 0}
+            />
+
+            <StatCard
+              label="Available Kg"
+              value={stats?.availableKg ?? 0}
+            />
+
+            <StatCard
+              label="Valid Revenue (BDT)"
+              value={(stats?.totalRevenue ?? 0).toFixed(2)}
+            />
           </div>
 
-          {/* Create/Edit Form */}
-          {showForm && user.isVerified && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{editing ? "Edit Batch" : "Create New Batch"}</CardTitle>
-                {formError && <div className="text-sm text-error">{formError}</div>}
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {!editing && (
-                  <div>
-                    <label className="text-xs text-on-surface-variant block mb-1">Crop</label>
-                    <TextInput value={form.cropId} />
-                  </div>
-                )}
+          {/* Create Batch Dialog */}
+          <Dialog
+            open={createDialogOpen}
+            onOpenChange={(open) => {
+              if (!submitting) {
+                setCreateDialogOpen(open);
+
+                if (!open) {
+                  resetForm();
+                }
+              }
+            }}
+          >
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Create New Batch</DialogTitle>
+
+                <DialogDescription>
+                  Add a new harvest batch for buyers.
+                </DialogDescription>
+              </DialogHeader>
+
+              {formError && (
+                <p className="text-sm text-error">{formError}</p>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="text-xs block mb-1">Crop</label>
+
+                  <select
+                    className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm"
+                    value={form.cropId}
+                    onChange={(e) =>
+                      setForm({ ...form, cropId: e.target.value })
+                    }
+                    required
+                  >
+                    <option value="">Select a crop</option>
+
+                    {crops.map((crop) => (
+                      <option key={crop._id} value={crop._id}>
+                        {crop.name} - {crop.category}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs text-on-surface-variant block mb-1">Title</label>
-                    <TextInput value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-                  </div>
-                  <div>
-                    <label className="text-xs text-on-surface-variant block mb-1">District</label>
-                    <TextInput value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} />
-                  </div>
-                  <div>
-                    <label className="text-xs text-on-surface-variant block mb-1">Harvest Date</label>
-                    <TextInput type="date" value={form.harvestDate} onChange={(e) => setForm({ ...form, harvestDate: e.target.value })} />
-                  </div>
-                  {!editing && (
-                    <div>
-                      <label className="text-xs text-on-surface-variant block mb-1">Total Kg</label>
-                      <TextInput type="number" value={form.totalKg} onChange={(e) => setForm({ ...form, totalKg: Number(e.target.value) })} min={1} />
-                    </div>
-                  )}
-                  <div>
-                    <label className="text-xs text-on-surface-variant block mb-1">Price / kg</label>
-                    <TextInput type="number" value={form.pricePerKg} onChange={(e) => setForm({ ...form, pricePerKg: Number(e.target.value) })} min={0.01} step={0.01} />
-                  </div>
-                  <div>
-                    <label className="text-xs text-on-surface-variant block mb-1">Min Order Kg</label>
-                    <TextInput type="number" value={form.minOrderKg} onChange={(e) => setForm({ ...form, minOrderKg: Number(e.target.value) })} min={1} />
-                  </div>
-                  <div>
-                    <label className="text-xs text-on-surface-variant block mb-1">Delivery Charge</label>
-                    <TextInput type="number" value={form.deliveryCharge} onChange={(e) => setForm({ ...form, deliveryCharge: Number(e.target.value) })} min={0} step={0.01} />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs text-on-surface-variant block mb-1">Description</label>
-                  <textarea className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} />
-                </div>
-                <div>
-                  <label className="text-xs text-on-surface-variant block mb-1">Image URL</label>
-                  <TextInput type="url" value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} />
-                </div>
-                <div className="flex gap-2">
-                  <Button type="submit" disabled={submitting} onClick={(e) => { e.preventDefault(); void handleSubmit(e as React.FormEvent); }}>
-                    {submitting ? "Saving..." : editing ? "Update Batch" : "Create Batch"}
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={resetForm}>Cancel</Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                    <label className="text-xs block mb-1">Title</label>
 
-          {/* Batches list */}
+                    <TextInput
+                      value={form.title}
+                      onChange={(e) =>
+                        setForm({ ...form, title: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs block mb-1">District</label>
+
+                    <TextInput
+                      value={form.district}
+                      onChange={(e) =>
+                        setForm({ ...form, district: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs block mb-1">
+                      Harvest Date
+                    </label>
+
+                    <TextInput
+                      type="date"
+                      value={form.harvestDate}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          harvestDate: e.target.value,
+                        })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs block mb-1">Total Kg</label>
+
+                    <TextInput
+                      type="number"
+                      value={form.totalKg}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          totalKg: Number(e.target.value),
+                        })
+                      }
+                      min={1}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs block mb-1">
+                      Price / kg
+                    </label>
+
+                    <TextInput
+                      type="number"
+                      value={form.pricePerKg}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          pricePerKg: Number(e.target.value),
+                        })
+                      }
+                      min={0.01}
+                      step={0.01}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs block mb-1">
+                      Min Order Kg
+                    </label>
+
+                    <TextInput
+                      type="number"
+                      value={form.minOrderKg}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          minOrderKg: Number(e.target.value),
+                        })
+                      }
+                      min={1}
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs block mb-1">
+                      Delivery Charge
+                    </label>
+
+                    <TextInput
+                      type="number"
+                      value={form.deliveryCharge}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          deliveryCharge: Number(e.target.value),
+                        })
+                      }
+                      min={0}
+                      step={0.01}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">
+                    Description
+                  </label>
+
+                  <textarea
+                    className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none"
+                    value={form.description}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        description: e.target.value,
+                      })
+                    }
+                    rows={3}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">
+                    Image URL
+                  </label>
+
+                  <TextInput
+                    type="url"
+                    value={form.image}
+                    onChange={(e) =>
+                      setForm({ ...form, image: e.target.value })
+                    }
+                  />
+                </div>
+
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={submitting}
+                    onClick={() => {
+                      setCreateDialogOpen(false);
+                      resetForm();
+                    }}
+                  >
+                    Cancel
+                  </Button>
+
+                  <Button type="submit" disabled={submitting}>
+                    {submitting ? "Creating..." : "Create Batch"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+
+          {/* Edit Batch Dialog */}
+          <Dialog
+            open={editingDialogOpen}
+            onOpenChange={(open) => {
+              if (!submitting) {
+                setEditingDialogOpen(open);
+
+                if (!open) {
+                  resetForm();
+                }
+              }
+            }}
+          >
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Edit Harvest Batch</DialogTitle>
+
+                <DialogDescription>
+                  Update your harvest batch information.
+                </DialogDescription>
+              </DialogHeader>
+
+              {formError && (
+                <p className="text-sm text-error">{formError}</p>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="text-xs block mb-1">Title</label>
+
+                  <TextInput
+                    value={form.title}
+                    onChange={(e) =>
+                      setForm({ ...form, title: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">District</label>
+
+                  <TextInput
+                    value={form.district}
+                    onChange={(e) =>
+                      setForm({ ...form, district: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">
+                    Harvest Date
+                  </label>
+
+                  <TextInput
+                    type="date"
+                    value={form.harvestDate}
+                    onChange={(e) =>
+                      setForm({ ...form, harvestDate: e.target.value })
+                    }
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">
+                    Price / kg
+                  </label>
+
+                  <TextInput
+                    type="number"
+                    value={form.pricePerKg}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        pricePerKg: Number(e.target.value),
+                      })
+                    }
+                    min={0.01}
+                    step={0.01}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">
+                    Min Order Kg
+                  </label>
+
+                  <TextInput
+                    type="number"
+                    value={form.minOrderKg}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        minOrderKg: Number(e.target.value),
+                      })
+                    }
+                    min={1}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">
+                    Delivery Charge
+                  </label>
+
+                  <TextInput
+                    type="number"
+                    value={form.deliveryCharge}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        deliveryCharge: Number(e.target.value),
+                      })
+                    }
+                    min={0}
+                    step={0.01}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">
+                    Description
+                  </label>
+
+                  <textarea
+                    className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm"
+                    value={form.description}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        description: e.target.value,
+                      })
+                    }
+                    rows={3}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs block mb-1">
+                    Image URL
+                  </label>
+
+                  <TextInput
+                    type="url"
+                    value={form.image}
+                    onChange={(e) =>
+                      setForm({ ...form, image: e.target.value })
+                    }
+                  />
+                </div>
+
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={submitting}
+                    onClick={() => {
+                      setEditingDialogOpen(false);
+                      resetForm();
+                    }}
+                  >
+                    Cancel
+                  </Button>
+
+                  <Button type="submit" disabled={submitting}>
+                    {submitting ? "Saving..." : "Save Changes"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+
+          {/* Cancel Batch Confirmation */}
+          <AlertDialog
+            open={cancelDialogOpen}
+            onOpenChange={(open) => {
+              if (!isCancelling) {
+                setCancelDialogOpen(open);
+
+                if (!open) {
+                  setCancelBatch(null);
+                }
+              }
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Cancel Harvest Batch?
+                </AlertDialogTitle>
+
+                <AlertDialogDescription>
+                  Are you sure you want to cancel &quot;
+                  {cancelBatch?.title}&quot;? Associated confirmed orders
+                  will be cancelled and their payment status will be set
+                  to refund_pending.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={isCancelling}>
+                  Keep Batch
+                </AlertDialogCancel>
+
+                <Button
+                  variant="destructive"
+                  disabled={isCancelling}
+                  onClick={confirmCancellation}
+                >
+                  {isCancelling
+                    ? "Cancelling..."
+                    : "Confirm Cancellation"}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          {/* Delete Batch Confirmation */}
+          <AlertDialog
+            open={deleteDialogOpen}
+            onOpenChange={(open) => {
+              if (!isDeleting) {
+                setDeleteDialogOpen(open);
+
+                if (!open) {
+                  setDeleteBatch(null);
+                }
+              }
+            }}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Delete Harvest Batch?
+                </AlertDialogTitle>
+
+                <AlertDialogDescription>
+                  Are you sure you want to delete &quot;
+                  {deleteBatch?.title}&quot;? This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={isDeleting}>
+                  Keep Batch
+                </AlertDialogCancel>
+
+                <Button
+                  variant="destructive"
+                  disabled={isDeleting}
+                  onClick={confirmDelete}
+                >
+                  {isDeleting ? "Deleting..." : "Confirm Delete"}
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          {/* Batches List */}
           <div>
-            <h2 className="font-heading text-xl font-semibold text-primary mb-4">My Harvest Batches</h2>
+            <h2 className="font-heading text-xl font-semibold text-primary mb-4">
+              My Harvest Batches
+            </h2>
+
             {batches.length === 0 ? (
-              <Card className="p-8 text-center"><p className="text-on-surface-variant">No batches yet.</p></Card>
+              <Card className="p-8 text-center">
+                <p className="text-on-surface-variant">
+                  No batches yet.
+                </p>
+              </Card>
             ) : (
               <div className="space-y-3">
-                {batches.map((b) => (
-                  <Card key={b._id}>
+                {batches.map((batch) => (
+                  <Card key={batch._id}>
                     <div className="flex items-start justify-between mb-2 flex-wrap gap-2">
                       <div>
-                        <h3 className="font-heading font-semibold">{b.title}</h3>
-                        <p className="text-xs text-on-surface-variant">{b.cropName} · {b.district}</p>
+                        <h3 className="font-heading font-semibold">
+                          {batch.title}
+                        </h3>
+
+                        <p className="text-xs text-on-surface-variant">
+                          {batch.cropName} · {batch.district}
+                        </p>
                       </div>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${b.status === "open" ? "bg-success-container text-on-success-container" : "bg-surface-container-low text-on-surface-variant"}`}>
-                        {b.status}
+
+                      <span
+                        className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          batch.status === "open"
+                            ? "bg-success-container text-on-success-container"
+                            : "bg-surface-container-low text-on-surface-variant"
+                        }`}
+                      >
+                        {batch.status}
                       </span>
                     </div>
+
                     <div className="text-sm text-on-surface-variant space-y-1 mb-3">
-                      <p>Price: ৳{b.pricePerKg}/kg · Min: {b.minOrderKg} kg</p>
-                      <p>Sold: {b.totalKg - b.availableKg} / {b.totalKg} kg</p>
-                      <p>Harvest: {b.harvestDate.split("T")[0]}</p>
+                      <p>
+                        Price: ৳{batch.pricePerKg}/kg · Min:{" "}
+                        {batch.minOrderKg} kg
+                      </p>
+
+                      <p>
+                        Sold: {batch.totalKg - batch.availableKg} /{" "}
+                        {batch.totalKg} kg
+                      </p>
+
+                      <p>
+                        Harvest: {batch.harvestDate.split("T")[0]}
+                      </p>
                     </div>
+
                     <div className="flex flex-wrap gap-2">
-                      {b.status === "open" && user.isVerified && (
-                        <Button size="sm" variant="outline" onClick={() => startEdit(b)}>
-                          <Edit2 className="w-3 h-3 mr-1" /> Edit
+                      {batch.status === "open" && user.isVerified && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => startEdit(batch)}
+                        >
+                          <Edit2 className="w-3 h-3 mr-1" />
+                          Edit
                         </Button>
                       )}
-                      {validTransitions[b.status]?.map((next) => (
-                        <Button key={next} size="sm" variant="outline" onClick={() => handleStatusChange(b, next)}>
+
+                      {validTransitions[batch.status]?.map((next) => (
+                        <Button
+                          key={next}
+                          size="sm"
+                          variant="outline"
+                          onClick={() =>
+                            handleStatusChange(batch, next)
+                          }
+                        >
                           {next === "dispatched" && "Dispatch"}
                           {next === "cancelled" && "Cancel"}
                           {next === "delivered" && "Mark Delivered"}
                         </Button>
                       ))}
-                      <Button size="sm" variant="outline" onClick={() => toggleOrders(b)}>
-                        <List className="w-3 h-3 mr-1" /> Orders
-                        {openOrdersFor === b._id ? <ChevronUp className="w-3 h-3 ml-1" /> : <ChevronDown className="w-3 h-3 ml-1" />}
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => toggleOrders(batch)}
+                      >
+                        <List className="w-3 h-3 mr-1" />
+                        Orders
+
+                        {openOrdersFor === batch._id ? (
+                          <ChevronUp className="w-3 h-3 ml-1" />
+                        ) : (
+                          <ChevronDown className="w-3 h-3 ml-1" />
+                        )}
                       </Button>
-                      {b.status === "open" && user.isVerified && (
-                        <Button size="sm" variant="outline" onClick={() => handleDelete(b)}>
-                          <Trash2 className="w-3 h-3 mr-1" /> Delete
+
+                      {batch.status === "open" && user.isVerified && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDelete(batch)}
+                        >
+                          <Trash2 className="w-3 h-3 mr-1" />
+                          Delete
                         </Button>
                       )}
                     </div>
 
-                    {openOrdersFor === b._id && (
+                    {/* Orders for this batch */}
+                    {openOrdersFor === batch._id && (
                       <div className="mt-4 border-t border-outline-variant/60 pt-4">
-                        <h3 className="font-heading text-sm font-semibold text-primary mb-2">Orders Received</h3>
-                        {ordersLoading[b._id] ? (
-                          <div className="flex items-center gap-2 text-xs text-on-surface-variant"><Loader2 className="animate-spin w-4 h-4" /> Loading orders...</div>
-                        ) : (ordersByBatch[b._id] || []).length === 0 ? (
-                          <p className="text-xs text-on-surface-variant">No orders for this batch.</p>
+                        <h3 className="font-heading text-sm font-semibold text-primary mb-2">
+                          Orders Received
+                        </h3>
+
+                        {ordersLoading[batch._id] ? (
+                          <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+                            <Loader2 className="animate-spin w-4 h-4" />
+                            Loading orders...
+                          </div>
+                        ) : (ordersByBatch[batch._id] || []).length ===
+                          0 ? (
+                          <p className="text-xs text-on-surface-variant">
+                            No orders for this batch.
+                          </p>
                         ) : (
                           <div className="overflow-x-auto">
                             <table className="w-full text-xs mt-1">
                               <thead className="bg-surface-container-low">
                                 <tr>
-                                  <th className="p-2 text-left text-on-surface-variant">Tran ID</th>
-                                  <th className="p-2 text-left text-on-surface-variant">Buyer</th>
-                                  <th className="p-2 text-left text-on-surface-variant">Qty</th>
-                                  <th className="p-2 text-left text-on-surface-variant">Amount</th>
-                                  <th className="p-2 text-left text-on-surface-variant">Order Status</th>
-                                  <th className="p-2 text-left text-on-surface-variant">Payment</th>
+                                  <th className="p-2 text-left text-on-surface-variant">
+                                    Tran ID
+                                  </th>
+
+                                  <th className="p-2 text-left text-on-surface-variant">
+                                    Buyer
+                                  </th>
+
+                                  <th className="p-2 text-left text-on-surface-variant">
+                                    Qty
+                                  </th>
+
+                                  <th className="p-2 text-left text-on-surface-variant">
+                                    Amount
+                                  </th>
+
+                                  <th className="p-2 text-left text-on-surface-variant">
+                                    Order Status
+                                  </th>
+
+                                  <th className="p-2 text-left text-on-surface-variant">
+                                    Payment
+                                  </th>
                                 </tr>
                               </thead>
+
                               <tbody>
-                                {(ordersByBatch[b._id] || []).map((o) => (
-                                  <tr key={o._id} className="border-t border-outline-variant/60">
-                                    <td className="p-2 font-mono">{o.tranId}</td>
-                                    <td className="p-2">{o.buyerName || o.buyerEmail}</td>
-                                    <td className="p-2">{o.quantityKg} kg</td>
-                                    <td className="p-2 font-semibold">৳{o.totalAmount}</td>
-                                    <td className="p-2">{o.status}</td>
-                                    <td className="p-2">{o.paymentStatus}</td>
-                                  </tr>
-                                ))}
+                                {(ordersByBatch[batch._id] || []).map(
+                                  (order) => (
+                                    <tr
+                                      key={order._id}
+                                      className="border-t border-outline-variant/60"
+                                    >
+                                      <td className="p-2 font-mono">
+                                        {order.tranId}
+                                      </td>
+
+                                      <td className="p-2">
+                                        {order.buyerName ||
+                                          order.buyerEmail}
+                                      </td>
+
+                                      <td className="p-2">
+                                        {order.quantityKg} kg
+                                      </td>
+
+                                      <td className="p-2 font-semibold">
+                                        ৳{order.totalAmount}
+                                      </td>
+
+                                      <td className="p-2">
+                                        {order.status}
+                                      </td>
+
+                                      <td className="p-2">
+                                        {order.paymentStatus}
+                                      </td>
+                                    </tr>
+                                  )
+                                )}
                               </tbody>
                             </table>
                           </div>
