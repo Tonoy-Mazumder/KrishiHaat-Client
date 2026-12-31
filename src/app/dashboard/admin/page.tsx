@@ -98,14 +98,20 @@ export default function AdminDashboard() {
         apiRequest<{ success: boolean; data: { payments: Payment[]; total: number; totalValidRevenue: number } }>(
           "/api/admin/payments?page=1&limit=50"
         ),
-        apiRequest<{ success: boolean; data: Crop[] }>("/api/crops"),
+        apiRequest<{ success: boolean; data: { crops: Crop[] } | Crop[] }>("/api/crops"),
         apiRequest<{ success: boolean; data: { batches: Batch[]; total: number; page: number; totalPages: number } }>(
           `/api/admin/batches?page=${batchPage}&limit=20&status=${batchStatusFilter}&category=${batchCategoryFilter}&district=${batchDistrictFilter}`
         ),
       ]);
       setStats(statsRes?.data || null);
       setPayments(paymentsRes?.data?.payments || []);
-      setCrops(cropsRes?.data || []);
+      const cropsRaw = cropsRes?.data;
+      const cropsArray = Array.isArray(cropsRaw)
+        ? cropsRaw
+        : (cropsRaw && typeof cropsRaw === "object" && "crops" in cropsRaw && Array.isArray((cropsRaw as { crops: Crop[] }).crops))
+        ? (cropsRaw as { crops: Crop[] }).crops
+        : [];
+      setCrops(cropsArray);
       setBatches(batchesRes?.data?.batches || []);
     } catch (err: any) {
       setError(err?.message || "Failed to load admin data");
@@ -124,7 +130,7 @@ export default function AdminDashboard() {
           apiRequest<{ success: boolean; data: { payments: Payment[]; total: number; totalValidRevenue: number } }>(
             "/api/admin/payments?page=1&limit=50"
           ),
-          apiRequest<{ success: boolean; data: Crop[] }>("/api/crops"),
+          apiRequest<{ success: boolean; data: { crops: Crop[] } | Crop[] }>("/api/crops"),
           apiRequest<{ success: boolean; data: { batches: Batch[]; total: number; page: number; totalPages: number } }>(
             `/api/admin/batches?page=${batchPage}&limit=20&status=${batchStatusFilter}&category=${batchCategoryFilter}&district=${batchDistrictFilter}`
           ),
@@ -132,7 +138,13 @@ export default function AdminDashboard() {
         setUsers(usersRes?.data?.users || []);
         setStats(statsRes?.data || null);
         setPayments(paymentsRes?.data?.payments || []);
-        setCrops(cropsRes?.data || []);
+        const cropsRaw = cropsRes?.data;
+      const cropsArray = Array.isArray(cropsRaw)
+        ? cropsRaw
+        : (cropsRaw && typeof cropsRaw === "object" && "crops" in cropsRaw && Array.isArray((cropsRaw as { crops: Crop[] }).crops))
+        ? (cropsRaw as { crops: Crop[] }).crops
+        : [];
+      setCrops(cropsArray);
         setBatches(batchesRes?.data?.batches || []);
       } catch (err: any) {
         setError(err?.message || "Failed to load admin data");
@@ -208,8 +220,8 @@ export default function AdminDashboard() {
           },
         });
       }
-      const res = await apiRequest<{ success: boolean; data: Crop[] }>("/api/crops");
-      setCrops(res?.data || []);
+      const res = await apiRequest<{ success: boolean; data: { crops: Crop[] } }>("/api/crops");
+      setCrops(Array.isArray(res?.data?.crops) ? res.data.crops : []);
       setShowCropForm(false);
       resetCropForm();
     } catch (err: any) {
