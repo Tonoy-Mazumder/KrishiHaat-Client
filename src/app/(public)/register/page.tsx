@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
 import { BANGLADESH_DISTRICTS } from "@/lib/districts";
 import { registerUser, type UserRole } from "@/lib/auth";
+import { resolvePostLoginUrl } from "@/lib/redirect";
 
 function RegisterForm() {
   const router = useRouter();
@@ -23,12 +24,16 @@ function RegisterForm() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // If already logged in, bounce to the role-based dashboard (or returnUrl).
+  const returnUrl = searchParams.get("returnUrl");
+  const loginHref = returnUrl
+    ? `/login?returnUrl=${encodeURIComponent(returnUrl)}`
+    : "/login";
+
+  // If already logged in, bounce to a role-safe destination (or returnUrl).
   useEffect(() => {
     if (isLoading || !user) return;
-    const target = (searchParams.get("returnUrl") || "/dashboard") as string;
-    router.replace(isSafeUrl(target) ? target : "/dashboard");
-  }, [isLoading, user, router, searchParams]);
+    router.replace(resolvePostLoginUrl(returnUrl, user.role));
+  }, [isLoading, user, router, returnUrl]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,8 +60,7 @@ function RegisterForm() {
         accountType,
       });
       setUser(createdUser);
-      const target = (searchParams.get("returnUrl") || "/dashboard") as string;
-      router.replace(isSafeUrl(target) ? target : "/dashboard");
+      router.replace(resolvePostLoginUrl(returnUrl, createdUser.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
     } finally {
@@ -67,8 +71,8 @@ function RegisterForm() {
   const isOperator = accountType === "operator";
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-black">
-      <main className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="flex flex-1 flex-col items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-black">
+      <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-zinc-800 dark:bg-zinc-950">
         <h1 className="text-2xl font-bold tracking-tight text-black dark:text-white">
           Register
         </h1>
@@ -231,29 +235,19 @@ function RegisterForm() {
 
         <p className="mt-6 text-center text-sm text-zinc-600 dark:text-zinc-400">
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-black underline dark:text-white">
+          <Link href={loginHref} className="font-medium text-black underline dark:text-white">
             Login
           </Link>
         </p>
-      </main>
+      </div>
     </div>
   );
 }
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-zinc-50 dark:bg-black">Loading...</div>}>
+    <Suspense fallback={<div className="flex flex-1 min-h-[50vh] items-center justify-center bg-zinc-50 dark:bg-black">Loading...</div>}>
       <RegisterForm />
     </Suspense>
   );
-}
-
-/** Allow only same-origin relative URLs to prevent open redirects. */
-function isSafeUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url, window.location.origin);
-    return parsed.origin === window.location.origin;
-  } catch {
-    return false;
-  }
 }

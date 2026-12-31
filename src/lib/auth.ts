@@ -36,6 +36,12 @@ export interface AuthUser {
 const TOKEN_KEY = "kh_token";
 const USER_KEY = "kh_user";
 
+/**
+ * Browser event dispatched when an API call returns 401. AuthProvider listens
+ * for it to clear React state and redirect to login without a circular import.
+ */
+export const AUTH_UNAUTHORIZED_EVENT = "kh:unauthorized";
+
 /** Returns the stored app JWT, or null if missing/unreadable. SSR-safe. */
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -142,7 +148,7 @@ async function callBetterAuth(
  * Exchanges the active BetterAuth session cookie for an application JWT.
  * Returns the safe user profile from the backend.
  */
-async function fetchAppJwt(): Promise<{ token: string; user: AuthUser }> {
+export async function fetchAppJwt(): Promise<{ token: string; user: AuthUser }> {
   const response = await fetch(`${API_URL}/api/users/jwt`, {
     method: "POST",
     credentials: "include",

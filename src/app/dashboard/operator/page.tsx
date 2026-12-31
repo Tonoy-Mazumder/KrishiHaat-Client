@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DashboardShell } from "@/components/dashboard-shell";
 import { useAuth } from "@/components/auth-provider";
 import { apiRequest } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -101,7 +100,7 @@ const initialForm = {
 };
 
 export default function OperatorDashboard() {
-  const { user, isLoading, signOut } = useAuth();
+  const { user, isLoading } = useAuth();
 
   const [batches, setBatches] = useState<Batch[]>([]);
   const [crops, setCrops] = useState<Crop[]>([]);
@@ -456,15 +455,15 @@ export default function OperatorDashboard() {
   };
 
   if (isLoading) {
-    return <main className="p-8">Loading...</main>;
+    return <div className="p-8">Loading...</div>;
   }
 
   if (!user || user.role !== "operator") {
-    return <main className="p-8">Checking session...</main>;
+    return <div className="p-8">Redirecting to your dashboard...</div>;
   }
 
   return (
-    <DashboardShell user={user} onSignOut={signOut}>
+    <>
       {/* Dashboard Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
@@ -1236,6 +1235,6 @@ export default function OperatorDashboard() {
           </div>
         </div>
       )}
-    </DashboardShell>
+    </>
   );
 }

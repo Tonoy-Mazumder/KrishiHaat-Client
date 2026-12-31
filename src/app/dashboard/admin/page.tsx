@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DashboardShell } from "@/components/dashboard-shell";
 import { useAuth } from "@/components/auth-provider";
 import { apiRequest } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -63,7 +62,7 @@ const CROP_CATEGORIES = ["Fruit", "Vegetable", "Rice & Grain", "Fish", "Honey & 
 const STATUS_FILTERS = ["open", "dispatched", "delivered", "cancelled"];
 
 export default function AdminDashboard() {
-  const { user, isLoading, signOut } = useAuth();
+  const { user, isLoading } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [crops, setCrops] = useState<Crop[]>([]);
@@ -143,8 +142,8 @@ export default function AdminDashboard() {
     })();
   }, [user, batchPage, batchStatusFilter, batchCategoryFilter, batchDistrictFilter]);
 
-  if (isLoading) return <main className="p-8">Loading...</main>;
-  if (!user || user.role !== "admin") return <main className="p-8">Checking session...</main>;
+  if (isLoading) return <div className="p-8">Loading...</div>;
+  if (!user || user.role !== "admin") return <div className="p-8">Redirecting to your dashboard...</div>;
 
   const verifyOperator = async (id: string, isVerified: boolean) => {
     try {
@@ -250,7 +249,7 @@ export default function AdminDashboard() {
   }, {});
 
   return (
-    <DashboardShell user={user} onSignOut={signOut}>
+    <>
       <h1 className="text-2xl font-bold text-primary mb-4">Admin Dashboard</h1>
 
       {loading ? (
@@ -603,6 +602,6 @@ export default function AdminDashboard() {
           </div>
         </>
       )}
-    </DashboardShell>
+    </>
   );
 }

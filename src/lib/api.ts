@@ -9,9 +9,9 @@
  * server `.env`.
  */
 
-import { clearAuth } from "./auth";
+import { AUTH_UNAUTHORIZED_EVENT, clearAuth } from "./auth";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5001";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export type ApiRequestInit = Omit<RequestInit, "body" | "headers"> & {
   body?: unknown;
@@ -54,9 +54,12 @@ export async function apiRequest<T = unknown>(
   });
 
   if (response.status === 401) {
-    // The app JWT expired or was rejected: clear the session so the UI can
-    // redirect to login. Throw a dedicated error the caller can catch.
+    // The app JWT expired or was rejected: clear stored credentials and notify
+    // AuthProvider so React state also clears and the user is sent to /login.
     clearAuth();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+    }
     throw new Error("Your session has expired. Please log in again.");
   }
 

@@ -3,11 +3,19 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AUTH_UNAUTHORIZED_EVENT,
+  clearAuth,
+  fetchAppJwt,
   getStoredUser,
+  getToken,
   isTokenExpired,
   logoutUser,
+  setAuth,
   type AuthUser,
 } from "@/lib/auth";
+import { getDashboardRoute, getRouteRule, resolvePostLoginUrl } from "@/lib/redirect";
+
+export { getDashboardRoute } from "@/lib/redirect";
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -24,66 +32,118 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Re-read stored credentials on mount. The JWT is short-lived (15 min), so
-  // if it has expired we treat the session as logged out.
+  // Restore the session on mount. If the 15-minute app JWT is missing or
+  // expired, try to obtain a fresh JWT using the Better Auth session cookie.
   useEffect(() => {
-    const stored = getStoredUser();
-    const token = localStorage.getItem("kh_token");
-    if (stored && token && !isTokenExpired(token)) {
-      setUser(stored);
-    } else {
-      // Clear any stale credentials.
-      localStorage.removeItem("kh_token");
-      localStorage.removeItem("kh_user");
-      setUser(null);
+    let cancelled = false;
+
+    async function initializeAuth() {
+      try {
+        const token = getToken();
+        const storedUser = getStoredUser();
+
+        if (token && storedUser && !isTokenExpired(token)) {
+          if (!cancelled) {
+            setUser(storedUser);
+          }
+          return;
+        }
+
+        try {
+          const refreshed = await fetchAppJwt();
+          if (!cancelled) {
+            setAuth(refreshed.token, refreshed.user);
+            setUser(refreshed.user);
+          }
+        } catch {
+          // No valid Better Auth session: clear stale local credentials.
+          clearAuth();
+          if (!cancelled) {
+            setUser(null);
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
     }
-    setIsLoading(false);
+
+    void initializeAuth();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  // Keep React state in sync when any API request returns 401 (src/lib/api.ts).
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      clearAuth();
+      setUser(null);
+
+      // Already on an auth page: clear state without a redirect loop.
+      if (pathname === "/login" || pathname === "/register") {
+        return;
+      }
+
+      // On a protected page, send the user to login and keep their return URL.
+      // On public pages, just clear the logged-in UI state.
+      if (getRouteRule(pathname).isProtected) {
+        const returnUrl = `${pathname}${window.location.search}`;
+        router.replace(`/login?returnUrl=${encodeURIComponent(returnUrl)}`);
+      }
+    };
+
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => {
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    };
+  }, [pathname, router]);
 
   // Redirect based on authentication state and role.
   useEffect(() => {
     if (isLoading) return;
 
-    // Public routes that do not require authentication. Batch listing/details
-    // and payment result pages are viewable by guests; only actions (ordering,
-    // payment init) require login.
-    const isPublic =
-      pathname === "/" ||
-      pathname === "/login" ||
-      pathname === "/register" ||
-      pathname.startsWith("/batches") ||
-      pathname.startsWith("/payment");
-
-    const isProtected = !isPublic;
+    const rule = getRouteRule(pathname);
 
     if (!user) {
-      if (isProtected) router.replace("/login");
+      // Logged-out users on protected routes go to /login with returnUrl.
+      if (rule.isProtected) {
+        const returnUrl = `${pathname}${window.location.search}`;
+        router.replace(`/login?returnUrl=${encodeURIComponent(returnUrl)}`);
+      }
       return;
     }
 
-    // Authenticated users should not sit on login/register, but honor an
-    // optional `returnUrl` query parameter (e.g. after a guest clicks
-    // "Order" on a batch details page).
+    // Logged-in users on /login or /register go to a safe destination.
     if (pathname === "/login" || pathname === "/register") {
-      const returnUrl =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("returnUrl")
-          : null;
-      router.replace(returnUrl || "/dashboard");
+      const params = new URLSearchParams(window.location.search);
+      const target = resolvePostLoginUrl(params.get("returnUrl"), user.role);
+      router.replace(target);
       return;
     }
 
-    // Role-based dashboard redirect for users landing on /dashboard.
+    // Bare /dashboard goes to the user's own role dashboard.
     if (pathname === "/dashboard") {
-      const target = getDashboardRoute(user.role);
-      router.replace(target);
+      router.replace(getDashboardRoute(user.role));
+      return;
+    }
+
+    // Cross-role route access goes to the user's own dashboard.
+    if (rule.roles && !rule.roles.includes(user.role)) {
+      router.replace(getDashboardRoute(user.role));
     }
   }, [user, isLoading, pathname, router]);
 
   async function signOut(): Promise<void> {
-    await logoutUser();
-    setUser(null);
-    router.replace("/login");
+    try {
+      await logoutUser();
+    } finally {
+      clearAuth();
+      setUser(null);
+      router.replace("/login");
+    }
   }
 
   return (
@@ -99,16 +159,4 @@ export function useAuth(): AuthContextValue {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
-}
-
-/** Maps a role to its dashboard route. */
-export function getDashboardRoute(role: AuthUser["role"]): string {
-  switch (role) {
-    case "operator":
-      return "/dashboard/operator";
-    case "admin":
-      return "/dashboard/admin";
-    default:
-      return "/dashboard/buyer";
-  }
 }

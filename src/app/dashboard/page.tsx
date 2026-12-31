@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { useAuth, getDashboardRoute } from "@/components/auth-provider";
 
 export default function DashboardIndex() {
@@ -15,8 +14,8 @@ export default function DashboardIndex() {
   }, [isLoading, user, router]);
 
   if (isLoading || !user) {
-    return <main className="p-8">Loading...</main>;
+    return <div className="p-8">Loading...</div>;
   }
 
-  return <main className="p-8">Redirecting to dashboard...</main>;
+  return <div className="p-8">Redirecting to your dashboard...</div>;
 }

@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Jost, Instrument_Sans, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth-provider";
-import { Navbar } from "@/components/ui/navbar";
-import Footer from "@/components/ui/footer";
 import { Toaster } from "sonner";
 
 const jost = Jost({
@@ -39,11 +37,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         <AuthProvider>
-          <Navbar />
-          <main className="flex-1">
-            {children}
-          </main>
-          <Footer />
+          {children}
           <Toaster />
         </AuthProvider>
       </body>
