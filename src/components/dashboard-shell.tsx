@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CreditCard,
+  DollarSign,
   Home,
   LayoutDashboard,
   Leaf,
@@ -42,11 +43,13 @@ function getMenuItems(role: AuthUser["role"]): MenuItem[] {
       icon: LayoutDashboard,
     });
   } else if (role === "admin") {
-    items.push({
-      label: "Dashboard",
-      href: "/dashboard/admin",
-      icon: LayoutDashboard,
-    });
+    items.push(
+      { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+      { label: "Manage Crops", href: "/dashboard/admin/crops", icon: Package },
+      { label: "Manage Users", href: "/dashboard/admin/users", icon: User },
+      { label: "All Batches", href: "/dashboard/admin/batches", icon: Package },
+      { label: "Transactions", href: "/dashboard/admin/transactions", icon: DollarSign }
+    );
   }
 
   items.push({ label: "Home", href: "/", icon: Home });
