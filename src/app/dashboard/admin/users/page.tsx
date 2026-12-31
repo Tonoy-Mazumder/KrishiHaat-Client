@@ -44,6 +44,7 @@ export default function AdminUsersPage() {
       await apiRequest(`/api/admin/users/${id}/verify`, {
         method: "PATCH",
         body: { isVerified },
+        credentials: "include",
       });
       setUsers((prev) =>
         prev.map((u) => (u.id === id ? { ...u, isVerified } : u))
