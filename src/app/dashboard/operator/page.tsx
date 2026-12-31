@@ -138,6 +138,37 @@ export default function OperatorDashboard() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
+  // Districts
+  const [districts, setDistricts] = useState<string[]>([]);
+  const [districtsLoading, setDistrictsLoading] = useState(true);
+  const [districtsError, setDistrictsError] = useState("");
+
+  // Load districts from backend.
+  useEffect(() => {
+    let cancelled = false;
+    async function loadDistricts() {
+      try {
+        const res = await apiRequest<{ data: string[] }>("/api/v1/reference-data/districts");
+        if (!cancelled) {
+          setDistricts(res.data || []);
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          setDistrictsError(err?.message || "Failed to load districts");
+        }
+      } finally {
+        if (!cancelled) {
+          setDistrictsLoading(false);
+        }
+      }
+    }
+    void loadDistricts();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Load batches and statistics.
   const loadBatchesAndStats = async () => {
     try {
@@ -609,13 +640,31 @@ export default function OperatorDashboard() {
                   <div>
                     <label className="text-xs block mb-1">District</label>
 
-                    <TextInput
+                    <select
                       value={form.district}
                       onChange={(e) =>
                         setForm({ ...form, district: e.target.value })
                       }
+                      className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm"
                       required
-                    />
+                    >
+                      <option value="">Select a district</option>
+                      {districts.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                      {districtsLoading && (
+                        <option value="" disabled>
+                          Loading districts...
+                        </option>
+                      )}
+                      {districtsError && (
+                        <option value="" disabled>
+                          Failed to load districts
+                        </option>
+                      )}
+                    </select>
                   </div>
 
                   <div>
@@ -809,13 +858,31 @@ export default function OperatorDashboard() {
                 <div>
                   <label className="text-xs block mb-1">District</label>
 
-                  <TextInput
+                  <select
                     value={form.district}
                     onChange={(e) =>
                       setForm({ ...form, district: e.target.value })
                     }
+                    className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm"
                     required
-                  />
+                  >
+                    <option value="">Select a district</option>
+                    {districts.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                    {districtsLoading && (
+                      <option value="" disabled>
+                        Loading districts...
+                      </option>
+                    )}
+                    {districtsError && (
+                      <option value="" disabled>
+                        Failed to load districts
+                      </option>
+                    )}
+                  </select>
                 </div>
 
                 <div>

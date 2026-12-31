@@ -57,6 +57,9 @@ export default function BatchDetailsPage() {
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [notFound, setNotFound] = useState(false);
+  const [districts, setDistricts] = useState<string[]>([]);
+  const [districtsLoading, setDistrictsLoading] = useState(true);
+  const [districtsError, setDistrictsError] = useState("");
 
   useEffect(() => {
     if (!id) return;
@@ -67,16 +70,29 @@ export default function BatchDetailsPage() {
         setHasError(false);
         setNotFound(false);
 
-        const response = await apiRequest<{ success: boolean; data: { batch: Batch } }>(
+        // Fetch batch details
+        const batchResponse = await apiRequest<{ success: boolean; data: { batch: Batch } }>(
           `/api/batches/${id}`
         );
 
-        const data = response?.data?.batch;
+        const data = batchResponse?.data?.batch;
         if (data) {
           setBatch(data as Batch);
         } else {
           setNotFound(true);
         }
+
+        // Fetch districts from reference data
+        try {
+          const districtsRes = await apiRequest<{ data: string[] }>("/api/v1/reference-data/districts");
+          if (districtsRes.data) {
+            setDistricts(districtsRes.data);
+          }
+        } catch (err: any) {
+          // Ignore errors fetching districts; the form still works
+          setDistrictsError(err?.message || "Failed to load districts");
+        }
+        setDistrictsLoading(false);
       } catch (err: any) {
         if (err?.message?.toLowerCase().includes("not found")) {
           setNotFound(true);
@@ -204,6 +220,9 @@ export default function BatchDetailsPage() {
               user={user}
               authLoading={authLoading}
               isOrderable={isOrderable}
+              districts={districts}
+              districtsLoading={districtsLoading}
+              districtsError={districtsError}
             />
           </CardContent>
         </Card>
@@ -217,6 +236,9 @@ function OrderForm({
   user,
   authLoading,
   isOrderable,
+  districts,
+  districtsLoading,
+  districtsError,
 }: any) {
   const router = useRouter();
   const [quantity, setQuantity] = useState(batch.minOrderKg);
@@ -300,11 +322,29 @@ function OrderForm({
         </div>
         <div>
           <label className="text-xs text-on-surface-variant block mb-1">District</label>
-          <TextInput
+          <select
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
+            className="w-full rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm"
             required
-          />
+          >
+            <option value="">Select a district</option>
+            {districts.map((d: string) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+            {districtsLoading && (
+              <option value="" disabled>
+                Loading districts...
+              </option>
+            )}
+            {districtsError && (
+              <option value="" disabled>
+                Failed to load districts
+              </option>
+            )}
+          </select>
         </div>
       </div>
       {error && <p className="text-sm text-error">{error}</p>}
