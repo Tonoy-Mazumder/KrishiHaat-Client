@@ -1,21 +1,18 @@
+
 /**
  * Authentication helpers for KrishiHaat client.
  *
- * Uses the existing backend APIs (see docs/03-api-design.md):
- *   POST /api/auth/sign-up/email   (BetterAuth, sets session cookie)
- *   POST /api/auth/sign-in/email   (BetterAuth, sets session cookie)
- *   POST /api/auth/sign-out        (BetterAuth, clears session cookie)
- *   POST /api/users/jwt            (requires session cookie, returns app JWT)
+ * Uses the same-origin Next.js API proxy:
+ *   POST /api/auth/sign-up/email
+ *   POST /api/auth/sign-in/email
+ *   POST /api/auth/sign-out
+ *   POST /api/users/jwt
  *
  * The app JWT (15-minute expiry) is stored in localStorage under `kh_token`.
  * The safe user profile is stored under `kh_user`.
  *
- * The session cookie belongs to the backend (localhost:5000) and is sent
- * automatically by the browser on credentialed requests, so the Better Auth
- * and /api/users/jwt calls MUST use `credentials: "include"`.
+ * BetterAuth session cookies are handled through the same-origin API proxy.
  */
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export type UserRole = "user" | "operator" | "admin";
 
@@ -45,6 +42,7 @@ export const AUTH_UNAUTHORIZED_EVENT = "kh:unauthorized";
 /** Returns the stored app JWT, or null if missing/unreadable. SSR-safe. */
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
+
   try {
     return localStorage.getItem(TOKEN_KEY);
   } catch {
@@ -55,9 +53,11 @@ export function getToken(): string | null {
 /** Returns the stored safe user profile, or null if missing/unreadable. SSR-safe. */
 export function getStoredUser(): AuthUser | null {
   if (typeof window === "undefined") return null;
+
   try {
     const raw = localStorage.getItem(USER_KEY);
     if (!raw) return null;
+
     return JSON.parse(raw) as AuthUser;
   } catch {
     return null;
@@ -67,6 +67,7 @@ export function getStoredUser(): AuthUser | null {
 /** Stores the app JWT and safe user profile after a successful login/register. */
 export function setAuth(token: string, user: AuthUser): void {
   if (typeof window === "undefined") return;
+
   try {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -78,6 +79,7 @@ export function setAuth(token: string, user: AuthUser): void {
 /** Removes the stored JWT and user profile. */
 export function clearAuth(): void {
   if (typeof window === "undefined") return;
+
   try {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -93,8 +95,10 @@ export function clearAuth(): void {
 export function getJwtExpiry(token: string): number | null {
   try {
     const parts = token.split(".");
-    if (parts.length < 2) return null;
+    if (parts.length < 2 || !parts[1]) return null;
+
     const payload = JSON.parse(atob(parts[1])) as { exp?: number };
+
     return typeof payload.exp === "number" ? payload.exp : null;
   } catch {
     return null;
@@ -104,36 +108,47 @@ export function getJwtExpiry(token: string): number | null {
 /** True when the token is missing or has expired (or cannot be decoded). */
 export function isTokenExpired(token: string | null): boolean {
   if (!token) return true;
+
   const expiry = getJwtExpiry(token);
+
   if (expiry === null) return true;
+
   return Date.now() / 1000 >= expiry;
 }
 
 /** True when a stored token exists and has not expired. SSR-safe. */
 export function isAuthenticated(): boolean {
   const token = getToken();
+
   if (!token || typeof window === "undefined") return false;
+
   return !isTokenExpired(token);
 }
 
 /** Converts a non-ok fetch response into an Error using the server's message. */
 async function readError(response: Response): Promise<Error> {
-  const body = (await response.json().catch(() => ({}))) as { message?: string };
-  return new Error(body.message || `Request failed with status ${response.status}`);
+  const body = (await response.json().catch(() => ({}))) as {
+    message?: string;
+  };
+
+  return new Error(
+    body.message || `Request failed with status ${response.status}`
+  );
 }
 
 /**
- * Calls a BetterAuth endpoint. Sends the session cookie via `credentials: "include"`.
- * Returns the raw response JSON so callers can extract the session cookie/token.
+ * Calls a BetterAuth endpoint through the same-origin API proxy.
  */
 async function callBetterAuth(
   path: string,
   body: Record<string, unknown>
 ): Promise<{ token?: string; user?: unknown }> {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(path, {
     method: "POST",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify(body),
   });
 
@@ -141,15 +156,21 @@ async function callBetterAuth(
     throw await readError(response);
   }
 
-  return (await response.json()) as { token?: string; user?: unknown };
+  return (await response.json()) as {
+    token?: string;
+    user?: unknown;
+  };
 }
 
 /**
  * Exchanges the active BetterAuth session cookie for an application JWT.
  * Returns the safe user profile from the backend.
  */
-export async function fetchAppJwt(): Promise<{ token: string; user: AuthUser }> {
-  const response = await fetch(`${API_URL}/api/users/jwt`, {
+export async function fetchAppJwt(): Promise<{
+  token: string;
+  user: AuthUser;
+}> {
+  const response = await fetch("/api/users/jwt", {
     method: "POST",
     credentials: "include",
   });
@@ -160,14 +181,19 @@ export async function fetchAppJwt(): Promise<{ token: string; user: AuthUser }> 
 
   const data = (await response.json()) as {
     success?: boolean;
-    data?: { token?: string; user?: AuthUser };
+    data?: {
+      token?: string;
+      user?: AuthUser;
+    };
   };
 
   const token = data.data?.token;
   const user = data.data?.user;
+
   if (!token || !user) {
     throw new Error("Unexpected response from JWT endpoint.");
   }
+
   return { token, user };
 }
 
@@ -180,8 +206,11 @@ async function completeAuth(
   body: Record<string, unknown>
 ): Promise<AuthUser> {
   await callBetterAuth(authPath, body);
+
   const { token, user } = await fetchAppJwt();
+
   setAuth(token, user);
+
   return user;
 }
 
@@ -196,7 +225,8 @@ export async function registerUser(input: {
   accountType: UserRole;
 }): Promise<AuthUser> {
   // The backend only accepts 'user' or 'operator'; anything else becomes 'user'.
-  const role: UserRole = input.accountType === "operator" ? "operator" : "user";
+  const role: UserRole =
+    input.accountType === "operator" ? "operator" : "user";
 
   return completeAuth("/api/auth/sign-up/email", {
     name: input.name,
@@ -214,7 +244,10 @@ export async function loginUser(
   email: string,
   password: string
 ): Promise<AuthUser> {
-  return completeAuth("/api/auth/sign-in/email", { email, password });
+  return completeAuth("/api/auth/sign-in/email", {
+    email,
+    password,
+  });
 }
 
 /**
@@ -223,7 +256,7 @@ export async function loginUser(
  */
 export async function logoutUser(): Promise<void> {
   try {
-    await fetch(`${API_URL}/api/auth/sign-out`, {
+    await fetch("/api/auth/sign-out", {
       method: "POST",
       credentials: "include",
     });

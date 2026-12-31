@@ -1,17 +1,14 @@
+
 /**
  * API client foundation for KrishiHaat client.
  *
- * Reads the API base URL from the environment variable NEXT_PUBLIC_API_URL.
- * The server-side API contract (docs/03-api-design.md) is served by the
- * separate KrishiHaat-Server repository on `http://localhost:5000` in dev.
+ * All backend requests use the same-origin Next.js API proxy.
+ * The proxy forwards requests to the separate KrishiHaat Server.
  *
- * No Gemini API keys are stored on the client — they live only in the
- * server `.env`.
+ * No Gemini API keys are stored on the client.
  */
 
 import { AUTH_UNAUTHORIZED_EVENT, clearAuth } from "./auth";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export type ApiRequestInit = Omit<RequestInit, "body" | "headers"> & {
   body?: unknown;
@@ -22,6 +19,7 @@ export type ApiRequestInit = Omit<RequestInit, "body" | "headers"> & {
 
 async function getToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
+
   try {
     const token = localStorage.getItem("kh_token");
     return token || null;
@@ -34,7 +32,7 @@ export async function apiRequest<T = unknown>(
   path: string,
   init: ApiRequestInit = {}
 ): Promise<T> {
-  const url = `${API_URL}${path}`;
+  const url = path;
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -42,6 +40,7 @@ export async function apiRequest<T = unknown>(
   };
 
   const token = await getToken();
+
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
@@ -57,9 +56,11 @@ export async function apiRequest<T = unknown>(
     // The app JWT expired or was rejected: clear stored credentials and notify
     // AuthProvider so React state also clears and the user is sent to /login.
     clearAuth();
+
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
     }
+
     throw new Error("Your session has expired. Please log in again.");
   }
 
@@ -67,7 +68,10 @@ export async function apiRequest<T = unknown>(
     const body = (await response.json().catch(() => ({}))) as {
       message?: string;
     };
-    throw new Error(body.message || `Request failed with status ${response.status}`);
+
+    throw new Error(
+      body.message || `Request failed with status ${response.status}`
+    );
   }
 
   // 204 No Content
@@ -77,5 +81,3 @@ export async function apiRequest<T = unknown>(
 
   return (await response.json()) as T;
 }
-
-export { API_URL };
