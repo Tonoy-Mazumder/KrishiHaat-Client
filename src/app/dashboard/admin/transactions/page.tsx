@@ -49,14 +49,23 @@ export default function AdminTransactionsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-primary mb-4">Transactions</h1>
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-primary">Transactions</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">
+          All payment records with status filter and total valid revenue.
+        </p>
+      </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-on-surface-variant">
-          <Loader2 className="w-5 h-5 animate-spin" /> Loading...
+        <div className="flex flex-col items-center justify-center gap-2 p-8 text-on-surface-variant">
+          <Loader2 className="w-6 h-6 animate-spin" />
+          <span>Loading transactions...</span>
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">{error}</div>
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm flex items-center gap-2 mb-6">
+          <span>⚠️</span>
+          <span>{error}</span>
+        </div>
       ) : (
         <>
           <div className="bg-white rounded-2xl border border-[#e8f3ec] p-4 mb-6">

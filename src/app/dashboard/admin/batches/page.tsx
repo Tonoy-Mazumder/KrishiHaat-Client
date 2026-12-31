@@ -49,23 +49,32 @@ export default function AdminBatchesPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-primary mb-4">All Batches</h1>
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-primary">All Batches</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">
+          Read-only listing of all harvest batches across operators.
+        </p>
+      </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-on-surface-variant">
-          <Loader2 className="w-5 h-5 animate-spin" /> Loading...
+        <div className="flex flex-col items-center justify-center gap-2 p-8 text-on-surface-variant">
+          <Loader2 className="w-6 h-6 animate-spin" />
+          <span>Loading batches...</span>
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">{error}</div>
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm flex items-center gap-2 mb-6">
+          <span>⚠️</span>
+          <span>{error}</span>
+        </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-[#e8f3ec] overflow-hidden mb-6">
-          <div className="bg-surface-container-low p-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm overflow-x-auto">
+        <div className="bg-card rounded-xl border border-border overflow-hidden mb-6">
+          <div className="bg-muted p-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm overflow-x-auto">
             <div className="flex items-center gap-2 whitespace-nowrap">
-              <span className="font-medium text-primary">Status</span>
+              <span className="font-medium text-foreground">Status</span>
               <select
                 value={batchStatusFilter}
                 onChange={(e) => { setBatchStatusFilter(e.target.value); setBatchPage(1); }}
-                className="rounded-lg border border-zinc-300 px-2 py-1 text-xs"
+                className="rounded-md border border-input bg-background px-2 py-1 text-xs"
               >
                 <option value="">All</option>
                 {STATUS_FILTERS.map((s) => (
@@ -74,35 +83,37 @@ export default function AdminBatchesPage() {
               </select>
             </div>
           </div>
-          <table className="w-full text-sm">
-            <thead className="bg-surface-container-low">
-              <tr>
-                <th className="text-left p-3 text-primary">Title / Crop</th>
-                <th className="text-left p-3 text-primary">Operator</th>
-                <th className="text-left p-3 text-primary">Price</th>
-                <th className="text-left p-3 text-primary">Inventory</th>
-                <th className="text-left p-3 text-primary">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {batches.map((b) => (
-                <tr key={b._id} className="border-t border-[#e8f3ec]">
-                  <td className="p-3">
-                    <div className="font-medium text-primary">{b.title}</div>
-                    <div className="text-xs text-on-surface-variant">{b.cropName}</div>
-                  </td>
-                  <td className="p-3 text-xs">{b.operatorEmail}</td>
-                  <td className="p-3 font-semibold text-secondary">৳{b.pricePerKg}/kg</td>
-                  <td className="p-3">{b.availableKg} / {b.totalKg} kg</td>
-                  <td className="p-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${b.status === "open" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}>
-                      {b.status}
-                    </span>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted text-muted-foreground">
+                <tr>
+                  <th className="text-left p-3 font-medium">Title / Crop</th>
+                  <th className="text-left p-3 font-medium">Operator</th>
+                  <th className="text-left p-3 font-medium">Price</th>
+                  <th className="text-left p-3 font-medium">Inventory</th>
+                  <th className="text-left p-3 font-medium">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {batches.map((b) => (
+                  <tr key={b._id} className="hover:bg-muted/50">
+                    <td className="p-3">
+                      <div className="font-medium text-foreground">{b.title}</div>
+                      <div className="text-xs text-muted-foreground">{b.cropName}</div>
+                    </td>
+                    <td className="p-3 text-xs text-muted-foreground">{b.operatorEmail}</td>
+                    <td className="p-3 font-semibold text-foreground">৳{b.pricePerKg}/kg</td>
+                    <td className="p-3">{b.availableKg} / {b.totalKg} kg</td>
+                    <td className="p-3">
+                      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${b.status === "open" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}>
+                        {b.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {batches.length === 0 && (
             <div className="p-6 text-center text-on-surface-variant">No batches.</div>
           )}

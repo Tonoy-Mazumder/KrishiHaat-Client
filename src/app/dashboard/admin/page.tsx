@@ -64,14 +64,23 @@ export default function AdminOverviewPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-primary mb-4">Admin Dashboard</h1>
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-primary">Admin Dashboard</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">
+          Platform overview, statistics, and recent payment activity.
+        </p>
+      </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-on-surface-variant">
-          <Loader2 className="w-5 h-5 animate-spin" /> Loading...
+        <div className="flex flex-col items-center justify-center gap-2 p-8 text-on-surface-variant">
+          <Loader2 className="w-6 h-6 animate-spin" />
+          <span>Loading dashboard data...</span>
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">{error}</div>
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm flex items-center gap-2 mb-6">
+          <span>⚠️</span>
+          <span>{error}</span>
+        </div>
       ) : (
         <>
           {/* Stats */}
@@ -85,20 +94,20 @@ export default function AdminOverviewPage() {
               { label: "Total Orders", value: stats?.totalOrders ?? 0 },
               { label: "Total Valid Revenue (BDT)", value: (stats?.totalValidRevenue ?? 0).toFixed(2) },
             ].map((s, i) => (
-              <div key={i} className="bg-white rounded-2xl p-4 border border-[#e8f3ec] shadow-sm">
-                <p className="text-xs text-on-surface-variant mb-1">{s.label}</p>
+              <div key={i} className="bg-card rounded-xl p-5 border border-border shadow-sm">
+                <p className="text-xs text-muted-foreground mb-1">{s.label}</p>
                 <p className="text-2xl font-bold text-primary">{s.value}</p>
               </div>
             ))}
           </div>
 
           {/* Payment status chart */}
-          <div className="bg-white rounded-2xl border border-[#e8f3ec] p-6 mb-6">
+          <div className="bg-card rounded-xl border border-border p-6 mb-6">
             <h2 className="text-lg font-bold text-primary mb-4">Payment Status Distribution</h2>
             {payments.length === 0 ? (
-              <p className="text-on-surface-variant text-sm">No payment data.</p>
+              <p className="text-muted-foreground text-sm">No payment data.</p>
             ) : (
-              <div className="flex items-end gap-4 h-40">
+              <div className="flex items-end gap-4 h-40 flex-wrap">
                 {Object.entries(paymentStatusCounts).map(([status, count]) => {
                   const maxCount = Math.max(...Object.values(paymentStatusCounts));
                   const height = maxCount > 0 ? (count / maxCount) * 100 : 0;

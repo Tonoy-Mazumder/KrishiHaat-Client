@@ -59,62 +59,73 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-primary mb-4">Manage Users</h1>
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-primary">Manage Users</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">
+          View users, manage roles, and verify or unverify operators.
+        </p>
+      </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-on-surface-variant">
-          <Loader2 className="w-5 h-5 animate-spin" /> Loading...
+        <div className="flex flex-col items-center justify-center gap-2 p-8 text-on-surface-variant">
+          <Loader2 className="w-6 h-6 animate-spin" />
+          <span>Loading users...</span>
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">{error}</div>
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm flex items-center gap-2 mb-6">
+          <span>⚠️</span>
+          <span>{error}</span>
+        </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-[#e8f3ec] overflow-hidden mb-6">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-container-low">
-              <tr>
-                <th className="text-left p-3 text-primary">Name</th>
-                <th className="text-left p-3 text-primary">Email</th>
-                <th className="text-left p-3 text-primary">Role</th>
-                <th className="text-left p-3 text-primary">Verified</th>
-                <th className="text-left p-3 text-primary">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id} className="border-t border-[#e8f3ec]">
-                  <td className="p-3 font-medium text-primary">{u.name}</td>
-                  <td className="p-3 text-xs">{u.email}</td>
-                  <td className="p-3">
-                    <span className="px-2 py-1 rounded-full text-xs font-semibold bg-surface-container-low text-primary">
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="p-3">
-                    {u.role === "operator" ? (
-                      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${u.isVerified ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}>
-                        {u.isVerified ? "Verified" : "Pending"}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-on-surface-variant">N/A</span>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    {u.role === "operator" && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => verifyOperator(u.id, !u.isVerified)}
-                      >
-                        {u.isVerified ? "Unverify" : "Verify"}
-                      </Button>
-                    )}
-                  </td>
+        <div className="bg-card rounded-xl border border-border overflow-hidden mb-6">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted text-muted-foreground">
+                <tr>
+                  <th className="text-left p-3 font-medium">Name</th>
+                  <th className="text-left p-3 font-medium">Email</th>
+                  <th className="text-left p-3 font-medium">Role</th>
+                  <th className="text-left p-3 font-medium">Verified</th>
+                  <th className="text-left p-3 font-medium">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {users.map((u) => (
+                  <tr key={u.id} className="hover:bg-muted/50">
+                    <td className="p-3 font-medium text-foreground">{u.name}</td>
+                    <td className="p-3 text-xs text-muted-foreground">{u.email}</td>
+                    <td className="p-3">
+                      <span className="px-2 py-1 rounded-full text-xs font-semibold bg-muted text-foreground">
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      {u.role === "operator" ? (
+                        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${u.isVerified ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}>
+                          {u.isVerified ? "Verified" : "Pending"}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">N/A</span>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {u.role === "operator" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => verifyOperator(u.id, !u.isVerified)}
+                        >
+                          {u.isVerified ? "Unverify" : "Verify"}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {users.length === 0 && (
-            <div className="p-6 text-center text-on-surface-variant">No users.</div>
+            <div className="p-6 text-center text-muted-foreground">No users.</div>
           )}
         </div>
       )}

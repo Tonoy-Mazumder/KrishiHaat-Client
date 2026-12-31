@@ -13,6 +13,15 @@ import {
   AlertDialogTitle,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Loader2, Plus, Edit2, Trash2 } from "lucide-react";
 
 interface Crop {
@@ -33,7 +42,6 @@ export default function AdminCropsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [showCropForm, setShowCropForm] = useState(false);
   const [editingCrop, setEditingCrop] = useState<Crop | null>(null);
   const [cropForm, setCropForm] = useState({
     name: "",
@@ -45,6 +53,8 @@ export default function AdminCropsPage() {
   });
   const [cropSubmitting, setCropSubmitting] = useState(false);
   const [cropError, setCropError] = useState("");
+
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteCropId, setDeleteCropId] = useState<string | null>(null);
@@ -66,7 +76,7 @@ export default function AdminCropsPage() {
       description: c.description || "",
       isActive: c.isActive,
     });
-    setShowCropForm(true);
+    setCropDialogOpen(true);
   };
 
   useEffect(() => {
@@ -116,7 +126,7 @@ export default function AdminCropsPage() {
       }
       const res = await apiRequest<{ success: boolean; data: { crops: Crop[] } }>("/api/crops");
       setCrops(Array.isArray(res?.data?.crops) ? res.data.crops : []);
-      setShowCropForm(false);
+      setCropDialogOpen(false);
       resetCropForm();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -167,108 +177,156 @@ export default function AdminCropsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-primary mb-4">Manage Crops</h1>
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold text-primary">Manage Crops</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">
+          Add, edit, activate, or deactivate crops in the master list.
+        </p>
+      </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-on-surface-variant">
-          <Loader2 className="w-5 h-5 animate-spin" /> Loading...
+        <div className="flex flex-col items-center justify-center gap-2 p-8 text-on-surface-variant">
+          <Loader2 className="w-6 h-6 animate-spin" />
+          <span>Loading crops...</span>
         </div>
       ) : error ? (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">{error}</div>
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm flex items-center gap-2 mb-6">
+          <span>⚠️</span>
+          <span>{error}</span>
+        </div>
       ) : (
         <>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-xl font-bold text-primary">Crop Management</h2>
             <Button
-              onClick={() => {
-                resetCropForm();
-                setShowCropForm((v) => !v);
-              }}
+              onClick={() => setCropDialogOpen((v) => !v)}
               className="bg-secondary text-white hover:bg-[#1b4332]"
               size="sm"
             >
-              <Plus className="w-4 h-4 mr-1" /> {showCropForm ? "Cancel" : "Add Crop"}
+              <Plus className="w-4 h-4 mr-1" /> Add Crop
             </Button>
           </div>
 
-          {showCropForm && (
-            <form onSubmit={handleCropSubmit} className="bg-white rounded-2xl border border-[#e8f3ec] p-6 mb-6 space-y-4">
-              <h3 className="text-lg font-bold text-primary">
-                {editingCrop ? "Edit Crop" : "Create Crop"}
-              </h3>
+          {/* Add/Edit Crop Dialog */}
+          <Dialog
+            open={cropDialogOpen}
+            onOpenChange={(open) => {
+              if (!cropSubmitting) {
+                setCropDialogOpen(open);
+                if (!open) {
+                  resetCropForm();
+                }
+              }
+            }}
+          >
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>
+                  {editingCrop ? "Edit Crop" : "Add Crop"}
+                </DialogTitle>
+                <DialogDescription>
+                  {editingCrop ? "Modify the crop details" : "Add a new crop to the master list"}
+                </DialogDescription>
+              </DialogHeader>
+
               {cropError && (
-                <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-sm">{cropError}</div>
+                <p className="text-sm text-red-600 mb-4">{cropError}</p>
               )}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+              <form onSubmit={handleCropSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-primary mb-1">Name</label>
                   <input
                     type="text"
                     value={cropForm.name}
                     onChange={(e) => setCropForm({ ...cropForm, name: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-primary mb-1">Category</label>
-                  <select
-                    value={cropForm.category}
-                    onChange={(e) => setCropForm({ ...cropForm, category: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                  >
-                    {CROP_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-primary mb-1">Category</label>
+                    <select
+                      value={cropForm.category}
+                      onChange={(e) => setCropForm({ ...cropForm, category: e.target.value })}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      {CROP_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-primary mb-1">Image URL</label>
+                    <input
+                      type="url"
+                      value={cropForm.image}
+                      onChange={(e) => setCropForm({ ...cropForm, image: e.target.value })}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-primary mb-1">Image URL</label>
-                  <input
-                    type="url"
-                    value={cropForm.image}
-                    onChange={(e) => setCropForm({ ...cropForm, image: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
+
                 <div>
                   <label className="block text-sm font-medium text-primary mb-1">Season</label>
                   <input
                     type="text"
                     value={cropForm.season}
                     onChange={(e) => setCropForm({ ...cropForm, season: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   />
                 </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-primary mb-1">Description</label>
-                <textarea
-                  value={cropForm.description}
-                  onChange={(e) => setCropForm({ ...cropForm, description: e.target.value })}
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-                  rows={2}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={cropForm.isActive}
-                  onChange={(e) => setCropForm({ ...cropForm, isActive: e.target.checked })}
-                  id="isActive"
-                />
-                <label htmlFor="isActive" className="text-sm text-primary">
-                  Active
-                </label>
-              </div>
-              <Button type="submit" disabled={cropSubmitting} className="bg-secondary text-white hover:bg-[#1b4332]">
-                {cropSubmitting ? "Saving..." : editingCrop ? "Update Crop" : "Create Crop"}
-              </Button>
-            </form>
-          )}
+
+                <div>
+                  <label className="block text-sm font-medium text-primary mb-1">Description</label>
+                  <textarea
+                    value={cropForm.description}
+                    onChange={(e) => setCropForm({ ...cropForm, description: e.target.value })}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    rows={2}
+                  />
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={cropForm.isActive}
+                    onChange={(e) => setCropForm({ ...cropForm, isActive: e.target.checked })}
+                    id="isActive"
+                    className="rounded border-input"
+                  />
+                  <label htmlFor="isActive" className="text-sm text-primary">
+                    Active
+                  </label>
+                </div>
+
+                <DialogFooter className="justify-end gap-3">
+                  <DialogClose asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={cropSubmitting}
+                    >
+                      Close
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    type="submit"
+                    disabled={cropSubmitting}
+                    className="bg-secondary text-white hover:bg-[#1b4332]"
+                  >
+                    {cropSubmitting ? "Saving..." : editingCrop ? "Update Crop" : "Create Crop"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
 
           <div className="bg-white rounded-2xl border border-[#e8f3ec] overflow-hidden mb-6">
             <table className="w-full text-sm">
