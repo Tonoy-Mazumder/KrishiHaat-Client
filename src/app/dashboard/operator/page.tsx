@@ -148,7 +148,9 @@ export default function OperatorDashboard() {
     let cancelled = false;
     async function loadDistricts() {
       try {
-        const res = await apiRequest<{ data: string[] }>("/api/v1/reference-data/districts");
+        const res = await apiRequest<{ data: string[] }>("/api/v1/reference-data/districts", {
+          credentials: "include",
+        });
         if (!cancelled) {
           setDistricts(res.data || []);
         }
